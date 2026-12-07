@@ -49,10 +49,30 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
       builder: (context, controller, child) {
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Balance Sheet & Wealth'),
+            toolbarHeight: 64,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'NET WORTH, ASSETS & DEBTS',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.6,
+                    color: context.colors.amber,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                const Text('Wealth'),
+              ],
+            ),
             bottom: TabBar(
               controller: _tabController,
               isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              dividerColor: Colors.transparent,
+              indicatorSize: TabBarIndicatorSize.label,
+              indicatorWeight: 3,
               indicatorColor: AppColors.emerald,
               labelColor: AppColors.emerald,
               unselectedLabelColor: AppColors.textMuted,
@@ -103,8 +123,26 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: colors.surfaceCard,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: colors.border),
+              gradient: colors.isDark
+                  ? const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF172544), Color(0xFF0E1527)],
+                    )
+                  : null,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: colors.isDark ? colors.amber.withOpacity(0.22) : colors.border,
+              ),
+              boxShadow: colors.isDark
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.4),
+                        blurRadius: 26,
+                        offset: const Offset(0, 12),
+                      ),
+                    ]
+                  : null,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -38,24 +38,29 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         return Scaffold(
           backgroundColor: colors.background,
           appBar: AppBar(
-            backgroundColor: colors.surface,
+            backgroundColor: colors.background,
             elevation: 0,
-            title: Row(
+            scrolledUnderElevation: 0,
+            toolbarHeight: 64,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: colors.primary.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Icon(Icons.insights_rounded, color: colors.primary, size: 20),
-                ),
-                const SizedBox(width: 10),
                 Text(
-                  'Analytics & Insights',
+                  'YOUR MONEY, DECODED',
                   style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.6,
+                    color: colors.amber,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Insights',
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.8,
                     color: colors.textPrimary,
                   ),
                 ),
@@ -311,11 +316,15 @@ class _KpiTile extends StatelessWidget {
     final colors = context.colors;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       decoration: BoxDecoration(
-        color: colors.surfaceCard,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.border),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [bgTint, colors.surfaceCard],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: iconColor.withOpacity(0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

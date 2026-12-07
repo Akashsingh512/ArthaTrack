@@ -150,14 +150,30 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   ],
                 )
               : AppBar(
-                  title: Text(
-                    'Transactions',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                      color: colors.textPrimary,
-                    ),
+                  toolbarHeight: 64,
+                  title: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'EVERY RUPEE, TRACKED',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.6,
+                          color: colors.amber,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Activity',
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.8,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ],
                   ),
                   actions: [
                     IconButton(

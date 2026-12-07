@@ -133,20 +133,20 @@ extension ThemeContextExtension on BuildContext {
 
 class AppColors {
   // Backward compatibility static constants (Dark mode defaults)
-  static const Color background = Color(0xFF0B0F19);
-  static const Color surface = Color(0xFF151D2F);
-  static const Color surfaceElevated = Color(0xFF1E293B);
-  static const Color surfaceCard = Color(0xFF1A2338);
-  static const Color border = Color(0xFF1E293B);
-  static const Color borderSubtle = Color(0xFF172338);
+  static const Color background = Color(0xFF070A12);
+  static const Color surface = Color(0xFF0D1322);
+  static const Color surfaceElevated = Color(0xFF18233A);
+  static const Color surfaceCard = Color(0xFF111A2D);
+  static const Color border = Color(0xFF1F2A44);
+  static const Color borderSubtle = Color(0xFF151F36);
 
   // Brand Accents
-  static const Color emerald = Color(0xFF10B981);
-  static const Color primary = Color(0xFF10B981);
-  static const Color saffron = Color(0xFFF59E0B);
-  static const Color amber = Color(0xFFF59E0B);
+  static const Color emerald = Color(0xFF2DD4A3);
+  static const Color primary = Color(0xFF2DD4A3);
+  static const Color saffron = Color(0xFFE6C06E);
+  static const Color amber = Color(0xFFE6C06E);
   static const Color ruby = Color(0xFFEF4444);
-  static const Color royalBlue = Color(0xFF3B82F6);
+  static const Color royalBlue = Color(0xFF5B9DFF);
   static const Color indigo = Color(0xFF6366F1);
 
   // Engine Badges
@@ -154,16 +154,16 @@ class AppColors {
   static const Color regexEngine = Color(0xFF06B6D4);
 
   // Text Colors
-  static const Color textPrimary = Color(0xFFF8FAFC);
-  static const Color textSecondary = Color(0xFF94A3B8);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color textPrimary = Color(0xFFF5F7FB);
+  static const Color textSecondary = Color(0xFF9AA7BF);
+  static const Color textMuted = Color(0xFF6B7A96);
 
   // Financial Semantics
-  static const Color income = Color(0xFF10B981);
-  static const Color incomeGreen = Color(0xFF10B981);
+  static const Color income = Color(0xFF2DD4A3);
+  static const Color incomeGreen = Color(0xFF2DD4A3);
   static const Color expense = Color(0xFFF43F5E);
   static const Color expenseRed = Color(0xFFF43F5E);
-  static const Color asset = Color(0xFFF59E0B);
+  static const Color asset = Color(0xFFE6C06E);
   static const Color debt = Color(0xFFE11D48);
   static const Color liquid = Color(0xFF38BDF8);
 

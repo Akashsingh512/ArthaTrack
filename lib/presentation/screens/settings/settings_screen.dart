@@ -71,10 +71,26 @@ class _SettingsScreenState extends State<SettingsScreen>
       builder: (context, settings, child) {
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Settings & Configuration'),
+            toolbarHeight: 64,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'PRIVATE BY DESIGN',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.6,
+                    color: context.colors.amber,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                const Text('Settings'),
+              ],
+            ),
             actions: [
               IconButton(
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(Icons.refresh_rounded),
                 onPressed: () => settings.loadSettings(),
               ),
             ],
@@ -151,8 +167,12 @@ class _SettingsScreenState extends State<SettingsScreen>
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [color.withOpacity(0.22), color.withOpacity(0.06)],
+        ),
+        borderRadius: BorderRadius.circular(26),
         border: Border.all(color: color.withOpacity(0.4), width: 1.2),
       ),
       child: Row(
