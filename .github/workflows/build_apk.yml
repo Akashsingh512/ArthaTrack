@@ -81,8 +81,9 @@ jobs:
             ### 🚀 ArthaTrack Beta v1.1.0 (Build ${{ steps.ver.outputs.build }})
 
             #### What's new:
-            - **💳 Credit Cards**: track limit, amount used, due dates, reward points and lounge access per card, with an AI advisor (uses your own AI key).
-            - Redesigned cards screen: card-style tiles, due-date banner, sectioned editor.
+            - **✨ Premium redesign**: deeper ink palette with gold accents, pill navigation bar, rounded cards, new headers on Home, Activity, Insights, Wealth and Settings, and a gradient net worth hero.
+            - **💳 Credit Cards**: add a card by name and the app finds the points value, lounge access and benefits (AI), and the due date from your bank SMS. Everything is editable.
+            - Limit, amount used, due-date banner and an AI card advisor.
 
             #### 📲 Download & Install:
             Download **`ArthaTrack-Beta-v1.1.0.apk`** below to install directly on your Android phone!
