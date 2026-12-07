@@ -14,6 +14,11 @@ class CreditCardModel {
   final int? loungeVisitsLeft;
   final String? notes;
   final String updatedAt;
+  final String? dueSource; // 'SMS' or 'MANUAL'
+  final double? totalDue;
+  final double? minDue;
+  final String? dueDetectedAt;
+  final String? factsSource; // 'AI' or 'MANUAL'
 
   const CreditCardModel({
     this.id,
@@ -31,6 +36,11 @@ class CreditCardModel {
     this.loungeVisitsLeft,
     this.notes,
     required this.updatedAt,
+    this.dueSource,
+    this.totalDue,
+    this.minDue,
+    this.dueDetectedAt,
+    this.factsSource,
   });
 
   bool get hasLounge => loungeAccess != 'NONE';
@@ -96,6 +106,11 @@ class CreditCardModel {
     int? loungeVisitsLeft,
     String? notes,
     String? updatedAt,
+    String? dueSource,
+    double? totalDue,
+    double? minDue,
+    String? dueDetectedAt,
+    String? factsSource,
   }) {
     return CreditCardModel(
       id: id ?? this.id,
@@ -113,6 +128,11 @@ class CreditCardModel {
       loungeVisitsLeft: loungeVisitsLeft ?? this.loungeVisitsLeft,
       notes: notes ?? this.notes,
       updatedAt: updatedAt ?? this.updatedAt,
+      dueSource: dueSource ?? this.dueSource,
+      totalDue: totalDue ?? this.totalDue,
+      minDue: minDue ?? this.minDue,
+      dueDetectedAt: dueDetectedAt ?? this.dueDetectedAt,
+      factsSource: factsSource ?? this.factsSource,
     );
   }
 
@@ -133,6 +153,11 @@ class CreditCardModel {
       'lounge_visits_left': loungeVisitsLeft,
       'notes': notes,
       'updated_at': updatedAt,
+      'due_source': dueSource,
+      'total_due': totalDue,
+      'min_due': minDue,
+      'due_detected_at': dueDetectedAt,
+      'facts_source': factsSource,
     };
   }
 
@@ -153,6 +178,11 @@ class CreditCardModel {
       loungeVisitsLeft: map['lounge_visits_left'] as int?,
       notes: map['notes'] as String?,
       updatedAt: map['updated_at'] as String,
+      dueSource: map['due_source'] as String?,
+      totalDue: (map['total_due'] as num?)?.toDouble(),
+      minDue: (map['min_due'] as num?)?.toDouble(),
+      dueDetectedAt: map['due_detected_at'] as String?,
+      factsSource: map['facts_source'] as String?,
     );
   }
 }

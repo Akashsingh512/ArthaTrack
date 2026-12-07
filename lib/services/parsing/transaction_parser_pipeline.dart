@@ -1,6 +1,7 @@
 import '../../core/constants/indian_banking_constants.dart';
 import '../../data/models/parsed_transaction.dart';
 import '../../data/secure_storage/secure_storage_service.dart';
+import '../cards/card_due_scanner.dart';
 import 'engine_a_ai_parser.dart';
 import 'engine_b_regex_parser.dart';
 
@@ -18,6 +19,10 @@ class TransactionParserPipeline {
     if (IndianBankingConstants.otpBlocklistRegex.hasMatch(rawText)) {
       return null;
     }
+
+    // 0.05 CARD DUE CAPTURE: bill notices are not transactions, but they tell us the due date
+    // of a saved credit card. Fire-and-forget, never blocks or breaks parsing.
+    CardDueScanner.capture(rawText);
 
     // 0.1 PROMOTIONAL SHIELD: Drop non-transactional EMI offers and loan pitches
     if (IndianBankingConstants.promotionalBlocklistRegex.hasMatch(rawText)) {

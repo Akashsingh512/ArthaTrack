@@ -16,6 +16,12 @@ class CreditCardsTable {
   static const String colLoungeVisitsLeft = 'lounge_visits_left';
   static const String colNotes = 'notes';
   static const String colUpdatedAt = 'updated_at';
+  // v15: auto-detected billing info and benefit source
+  static const String colDueSource = 'due_source'; // 'SMS' or 'MANUAL'
+  static const String colTotalDue = 'total_due'; // from latest due SMS
+  static const String colMinDue = 'min_due';
+  static const String colDueDetectedAt = 'due_detected_at'; // ISO time of the SMS
+  static const String colFactsSource = 'facts_source'; // 'AI' or 'MANUAL'
 
   static const String createTableQuery = '''
     CREATE TABLE $tableName (
@@ -33,7 +39,21 @@ class CreditCardsTable {
       $colLoungeAccess TEXT NOT NULL DEFAULT 'NONE',
       $colLoungeVisitsLeft INTEGER,
       $colNotes TEXT,
-      $colUpdatedAt TEXT NOT NULL
+      $colUpdatedAt TEXT NOT NULL,
+      $colDueSource TEXT,
+      $colTotalDue REAL,
+      $colMinDue REAL,
+      $colDueDetectedAt TEXT,
+      $colFactsSource TEXT
     )
   ''';
+
+  /// Columns added after v14, applied one by one on upgrade.
+  static const List<String> v15Columns = [
+    '$colDueSource TEXT',
+    '$colTotalDue REAL',
+    '$colMinDue REAL',
+    '$colDueDetectedAt TEXT',
+    '$colFactsSource TEXT',
+  ];
 }

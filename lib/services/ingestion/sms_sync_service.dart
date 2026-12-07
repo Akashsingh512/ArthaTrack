@@ -5,6 +5,7 @@ import '../../data/models/transaction_model.dart';
 import '../../data/repositories/account_repository.dart';
 import '../../data/repositories/category_repository.dart';
 import '../../data/repositories/transaction_repository.dart';
+import '../cards/card_due_scanner.dart';
 import '../parsing/transaction_parser_pipeline.dart';
 
 enum SmsSyncStatus { success, permissionDenied, error }
@@ -240,6 +241,12 @@ class SmsSyncService {
           )) {
             continue;
           }
+
+          // 3.05b Capture card due dates from bill notices before they are dropped
+          await CardDueScanner.capture(
+            body,
+            at: (dateMs is int && dateMs > 0) ? DateTime.fromMillisecondsSinceEpoch(dateMs) : null,
+          );
 
           // 3.1 PROMOTIONAL & EMI SHIELD: Drop non-transactional marketing and EMI pitches
           if (IndianBankingConstants.promotionalBlocklistRegex.hasMatch(body)) {

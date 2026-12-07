@@ -8,6 +8,7 @@ import '../../../data/models/credit_card_model.dart';
 import '../../../data/repositories/account_repository.dart';
 import '../../../data/repositories/credit_card_repository.dart';
 import '../../../services/ai/card_advisor_service.dart';
+import '../../../services/cards/card_due_scanner.dart';
 
 const List<List<Color>> _cardGradients = [
   [Color(0xFF1E3A8A), Color(0xFF3B82F6)],
@@ -277,7 +278,7 @@ class _CreditCardsScreenState extends State<CreditCardsScreen> {
             child: Text('${s.card.name} bill $text',
                 style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w700, fontSize: 13.5)),
           ),
-          Text(_inr(s.used), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 13.5)),
+          Text(_inr(s.card.totalDue ?? s.used), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 13.5)),
         ],
       ),
     );
@@ -385,7 +386,9 @@ class _CreditCardsScreenState extends State<CreditCardsScreen> {
                     color: dueColor,
                     label: 'Due date',
                     value: due == null ? 'Not set' : '${due.day} ${_months[due.month - 1]}',
-                    sub: days == null ? 'Add due day' : (days == 0 ? 'Today' : 'in $days days'),
+                    sub: days == null
+                        ? 'Add due day'
+                        : ((days == 0 ? 'Today' : 'in $days days') + (c.dueSource == 'SMS' ? ' • SMS' : '')),
                   ),
                   const SizedBox(width: 8),
                   _infoTile(
@@ -394,7 +397,7 @@ class _CreditCardsScreenState extends State<CreditCardsScreen> {
                     color: colors.amber,
                     label: 'Points',
                     value: c.pointsBalance.toStringAsFixed(0),
-                    sub: '≈ ${_inr(c.pointsWorth)}',
+                    sub: '₹${c.pointValue.toStringAsFixed(2)}/pt',
                   ),
                   const SizedBox(width: 8),
                   _infoTile(
@@ -410,6 +413,22 @@ class _CreditCardsScreenState extends State<CreditCardsScreen> {
                 ],
               ),
             ),
+            if (c.totalDue != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: Row(
+                  children: [
+                    Icon(Icons.receipt_long_outlined, size: 14, color: colors.textMuted),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Bill: ${_inr(c.totalDue!)} due' + (c.minDue != null ? '  •  Min ${_inr(c.minDue!)}' : ''),
+                        style: TextStyle(color: colors.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             if ((c.bestFor ?? '').isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
@@ -422,6 +441,27 @@ class _CreditCardsScreenState extends State<CreditCardsScreen> {
                           style: TextStyle(color: colors.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w600)),
                     ),
                     Text('Edit', style: TextStyle(color: colors.emerald, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+            if ((c.notes ?? '').isNotEmpty)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      c.factsSource == 'AI' ? 'Benefits  •  AI estimate, verify with your bank' : 'Benefits',
+                      style: TextStyle(color: colors.textMuted, fontSize: 10.5, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(c.notes!, style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.45)),
                   ],
                 ),
               ),
@@ -563,7 +603,15 @@ class _CardEditorSheetState extends State<_CardEditorSheet> {
   int? _accountId;
   List<AccountModel> _accounts = [];
   bool _lookingUp = false;
+  bool _detectedOnce = false;
   String? _error;
+  List<String> _detectLines = [];
+  String? _factsSource;
+  String? _dueSource;
+  double? _totalDue;
+  double? _minDue;
+  String? _dueDetectedAt;
+  String? _notes;
 
   @override
   void initState() {
@@ -582,6 +630,12 @@ class _CardEditorSheetState extends State<_CardEditorSheet> {
     _visits = TextEditingController(text: n(c?.loungeVisitsLeft));
     _lounge = c?.loungeAccess ?? 'NONE';
     _accountId = c?.accountId;
+    _factsSource = c?.factsSource;
+    _dueSource = c?.dueSource;
+    _totalDue = c?.totalDue;
+    _minDue = c?.minDue;
+    _dueDetectedAt = c?.dueDetectedAt;
+    _notes = c?.notes;
     AccountRepository().getAllAccounts().then((all) {
       if (!mounted) return;
       setState(() {
@@ -607,39 +661,112 @@ class _CardEditorSheetState extends State<_CardEditorSheet> {
     return v;
   }
 
-  Future<void> _fillWithAi() async {
-    if (_name.text.trim().isEmpty) {
+  String _loungeText(String v) {
+    switch (v) {
+      case 'DOMESTIC':
+        return 'Domestic lounge access';
+      case 'INTERNATIONAL':
+        return 'International lounge access';
+      case 'BOTH':
+        return 'Domestic + International lounge access';
+      default:
+        return 'No lounge access';
+    }
+  }
+
+  static String _ordinal(int d) {
+    if (d >= 11 && d <= 13) return d.toString() + 'th';
+    switch (d % 10) {
+      case 1:
+        return d.toString() + 'st';
+      case 2:
+        return d.toString() + 'nd';
+      case 3:
+        return d.toString() + 'rd';
+      default:
+        return d.toString() + 'th';
+    }
+  }
+
+  /// Finds everything it can from just the card name: benefits (AI) and due date (bank SMS).
+  Future<void> _autoDetect() async {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
       setState(() => _error = 'Enter the card name first (e.g. HDFC Regalia).');
       return;
     }
     setState(() {
       _lookingUp = true;
       _error = null;
+      _detectLines = [];
     });
+    final lines = <String>[];
+
+    // 1. Points conversion, lounge access and benefits (your AI key)
     try {
-      final facts = await _advisor.lookup(_name.text.trim());
+      final facts = await _advisor.lookup(name);
       if (!mounted) return;
       setState(() {
         if ((facts.bestFor ?? '').isNotEmpty) _bestFor.text = facts.bestFor!;
         _lounge = facts.loungeAccess;
-        if (facts.pointValue != null) _pointValue.text = facts.pointValue.toString();
+        if (facts.pointValue != null) _pointValue.text = facts.pointValue!.toString();
+        if (facts.summary.isNotEmpty) _notes = facts.summary;
+        _factsSource = 'AI';
       });
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('AI suggestion: ${facts.notes ?? 'filled'}. Please verify with your bank.'),
-      ));
+      lines.add((facts.pointRule ?? '').isNotEmpty
+          ? 'Points: ${facts.pointRule}'
+          : (facts.pointValue != null ? 'Points: about ₹${facts.pointValue} per point' : 'Points value: not found, enter it below'));
+      lines.add(_loungeText(facts.loungeAccess) + ((facts.loungeNote ?? '').isNotEmpty ? ' (${facts.loungeNote})' : ''));
+      if (!facts.confident) lines.add('AI is not fully sure about this card. Please verify.');
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
-    } finally {
-      if (mounted) setState(() => _lookingUp = false);
+      lines.add('Benefits: ${e.toString().replaceFirst('Exception: ', '')}');
     }
+
+    // 2. Due date from your bank SMS (on-device only)
+    try {
+      final find = await CardDueScanner.findFor(name: name, last4: _last4.text.trim());
+      if (!mounted) return;
+      if (find.permissionMissing) {
+        lines.add('Due date: allow SMS access to find it automatically, or enter it below.');
+      } else if (find.ambiguousLast4.isNotEmpty) {
+        lines.add('Due date: found bills for cards ending ${find.ambiguousLast4.join(', ')}. Enter your last 4 digits and tap Find again.');
+      } else if (find.found && find.due!.dueDate != null) {
+        final d = find.due!;
+        setState(() {
+          _dueDay.text = d.dueDate!.day.toString();
+          _dueSource = 'SMS';
+          _totalDue = d.totalDue ?? _totalDue;
+          _minDue = d.minDue ?? _minDue;
+          _dueDetectedAt = find.messageTime?.toIso8601String();
+          if ((d.last4 ?? '').isNotEmpty && _last4.text.trim().isEmpty) _last4.text = d.last4!;
+        });
+        lines.add('Due date: ${_ordinal(d.dueDate!.day)} of every month (from your SMS)');
+      } else {
+        lines.add('Due date: not found in your SMS. Please enter it below.');
+      }
+    } catch (_) {
+      lines.add('Due date: could not read SMS. Please enter it below.');
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _detectLines = lines;
+      _detectedOnce = true;
+      _lookingUp = false;
+    });
   }
 
   Future<void> _save() async {
+    if (_lookingUp) return;
     final name = _name.text.trim();
     if (name.isEmpty) {
       setState(() => _error = 'Card name is required.');
       return;
+    }
+    // A new card with only a name: find the details automatically first.
+    if (widget.card == null && !_detectedOnce) {
+      await _autoDetect();
+      if (!mounted) return;
     }
     final model = CreditCardModel(
       id: widget.card?.id,
@@ -655,8 +782,13 @@ class _CardEditorSheetState extends State<_CardEditorSheet> {
       bestFor: _bestFor.text.trim().isEmpty ? null : _bestFor.text.trim(),
       loungeAccess: _lounge,
       loungeVisitsLeft: _lounge == 'NONE' ? null : int.tryParse(_visits.text.trim()),
-      notes: widget.card?.notes,
+      notes: _notes,
       updatedAt: DateTime.now().toIso8601String(),
+      dueSource: _day(_dueDay) == null ? null : (_dueSource ?? 'MANUAL'),
+      totalDue: _totalDue,
+      minDue: _minDue,
+      dueDetectedAt: _dueDetectedAt,
+      factsSource: _factsSource,
     );
     if (widget.card == null) {
       await _repo.insert(model);
@@ -682,6 +814,92 @@ class _CardEditorSheetState extends State<_CardEditorSheet> {
       await _repo.delete(widget.card!.id!);
       if (mounted) Navigator.pop(context, true);
     }
+  }
+
+  Widget _detectPanel(AppThemeColors colors) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.aiEngine.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.aiEngine.withOpacity(0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Just enter the card name. We find the points value, lounge access, benefits and due date for you.',
+            style: TextStyle(color: colors.textSecondary, fontSize: 12.5, height: 1.4),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _lookingUp ? null : _autoDetect,
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.aiEngine,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              icon: _lookingUp
+                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.auto_awesome, size: 16),
+              label: Text(_detectedOnce ? 'Find again' : 'Find details automatically',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+          ),
+          if (_detectLines.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            ..._detectLines.map((l) => Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text('• ' + l, style: TextStyle(color: colors.textPrimary, fontSize: 12.5, height: 1.35)),
+                )),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _dueHint(AppThemeColors colors) {
+    final found = _dueSource == 'SMS' && _dueDay.text.trim().isNotEmpty;
+    final text = found
+        ? 'Found from your bank SMS' +
+            (_totalDue != null ? '  •  Total due ₹' + _totalDue!.toStringAsFixed(0) : '') +
+            (_minDue != null ? '  •  Min ₹' + _minDue!.toStringAsFixed(0) : '')
+        : (_dueDay.text.trim().isEmpty
+            ? 'Due date not found yet. Enter the day of the month it falls on.'
+            : 'Set by you');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Icon(found ? Icons.check_circle : Icons.info_outline, size: 14, color: found ? colors.emerald : colors.textMuted),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text, style: TextStyle(color: colors.textMuted, fontSize: 11.5))),
+        ],
+      ),
+    );
+  }
+
+  Widget _benefitsBox(AppThemeColors colors) {
+    if ((_notes ?? '').isEmpty) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: colors.surfaceElevated, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Card benefits' + (_factsSource == 'AI' ? ' (AI estimate, verify with your bank)' : ''),
+              style: TextStyle(color: colors.textMuted, fontSize: 11, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Text(_notes!, style: TextStyle(color: colors.textPrimary, fontSize: 12.5, height: 1.45)),
+        ],
+      ),
+    );
   }
 
   Widget _section(AppThemeColors colors, IconData icon, String title) {
@@ -717,7 +935,7 @@ class _CardEditorSheetState extends State<_CardEditorSheet> {
   }
 
   Widget _field(String label, TextEditingController ctrl,
-      {TextInputType? type, String? hint, int? maxLength, String? prefix}) {
+      {TextInputType? type, String? hint, int? maxLength, String? prefix, ValueChanged<String>? onChanged}) {
     final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -725,6 +943,7 @@ class _CardEditorSheetState extends State<_CardEditorSheet> {
         controller: ctrl,
         keyboardType: type,
         maxLength: maxLength,
+        onChanged: onChanged,
         style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600),
         decoration: _deco(colors, label, hint: hint, prefix: prefix),
       ),
@@ -762,12 +981,14 @@ class _CardEditorSheetState extends State<_CardEditorSheet> {
                     const SizedBox(width: 12),
                     Expanded(child: _field('Credit limit', _limit, type: numType, prefix: '₹ ')),
                   ]),
+                  _detectPanel(colors),
                   _section(colors, Icons.event_outlined, 'Billing cycle'),
                   Row(children: [
                     Expanded(child: _field('Statement day', _statementDay, type: TextInputType.number, maxLength: 2, hint: '1-31')),
                     const SizedBox(width: 12),
-                    Expanded(child: _field('Due day', _dueDay, type: TextInputType.number, maxLength: 2, hint: '1-31')),
+                    Expanded(child: _field('Due day', _dueDay, type: TextInputType.number, maxLength: 2, hint: '1-31', onChanged: (_) => _dueSource = 'MANUAL')),
                   ]),
+                  _dueHint(colors),
                   if (_accounts.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
@@ -807,22 +1028,7 @@ class _CardEditorSheetState extends State<_CardEditorSheet> {
                   ),
                   const SizedBox(height: 12),
                   if (_lounge != 'NONE') _field('Lounge visits left', _visits, type: TextInputType.number),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: _lookingUp ? null : _fillWithAi,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: colors.aiEngine,
-                        side: BorderSide(color: colors.aiEngine.withOpacity(0.5)),
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      icon: _lookingUp
-                          ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.auto_awesome, size: 16),
-                      label: const Text('Fill lounge & best use with AI', style: TextStyle(fontWeight: FontWeight.w700)),
-                    ),
-                  ),
+                  _benefitsBox(colors),
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),

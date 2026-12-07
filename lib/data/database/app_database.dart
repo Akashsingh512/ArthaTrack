@@ -514,6 +514,13 @@ class AppDatabase {
         await db.execute(CreditCardsTable.createTableQuery);
       } catch (_) {}
     }
+    if (oldVersion >= 14 && oldVersion < 15) {
+      for (final col in CreditCardsTable.v15Columns) {
+        try {
+          await db.execute('ALTER TABLE ${CreditCardsTable.tableName} ADD COLUMN $col;');
+        } catch (_) {}
+      }
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {

@@ -7,10 +7,34 @@ import '../../data/secure_storage/secure_storage_service.dart';
 class CardFacts {
   final String? bestFor;
   final String loungeAccess; // NONE, DOMESTIC, INTERNATIONAL, BOTH
-  final double? pointValue;
-  final String? notes;
+  final double? pointValue; // rupees per reward point at a typical redemption
+  final String? pointRule; // how points convert, e.g. "1 RP = Rs 0.30 on travel"
+  final String? rewardRate; // e.g. "5% on Amazon, 1% elsewhere"
+  final String? loungeNote; // e.g. "2 domestic visits per quarter"
+  final String? annualFee;
+  final bool confident;
 
-  const CardFacts({this.bestFor, required this.loungeAccess, this.pointValue, this.notes});
+  const CardFacts({
+    this.bestFor,
+    required this.loungeAccess,
+    this.pointValue,
+    this.pointRule,
+    this.rewardRate,
+    this.loungeNote,
+    this.annualFee,
+    this.confident = false,
+  });
+
+  /// Short multi-line summary stored in the card's notes.
+  String get summary {
+    final parts = <String>[
+      if ((pointRule ?? '').isNotEmpty) 'Points: $pointRule',
+      if ((rewardRate ?? '').isNotEmpty) 'Rewards: $rewardRate',
+      if ((loungeNote ?? '').isNotEmpty) 'Lounge: $loungeNote',
+      if ((annualFee ?? '').isNotEmpty) 'Annual fee: $annualFee',
+    ];
+    return parts.join('\n');
+  }
 }
 
 /// Uses the user's own BYOK AI key (Gemini / Groq / Bedrock) to advise on cards.
@@ -33,9 +57,21 @@ instead of guessing, and tell the user to confirm with the bank.
 ''';
 
   static const String _factsSystem = '''
-You are an expert on Indian credit cards. Given a card name, return ONLY valid JSON:
-{"best_for":"short phrase e.g. online shopping, fuel, travel","lounge_access":"NONE|DOMESTIC|INTERNATIONAL|BOTH","point_value_inr":0.25,"notes":"one short line on reward rate / lounge rule"}
-If you are not sure about the card, use "lounge_access":"NONE", point_value_inr null, and say "unverified" in notes. Never invent.
+You are an expert on Indian credit cards. The user gives only a card name (bank + card, e.g. "HDFC Regalia", "Axis Magnus", "SBI Cashback").
+Return ONLY valid JSON, no prose:
+{
+ "best_for": "short phrase, e.g. online shopping, fuel, travel, dining",
+ "lounge_access": "NONE|DOMESTIC|INTERNATIONAL|BOTH",
+ "lounge_note": "e.g. 2 domestic visits per quarter, or null",
+ "point_value_inr": 0.25,
+ "point_rule": "how points convert to rupees, e.g. 1 RP = Rs 0.30 on SmartBuy travel, Rs 0.20 statement credit",
+ "reward_rate": "e.g. 5% on Amazon, 1% elsewhere",
+ "annual_fee": "e.g. Rs 2,500 (waived on Rs 3 lakh spend) or null",
+ "confidence": "high|low"
+}
+point_value_inr is the realistic rupee value of ONE reward point or cashback unit at a common redemption (cashback cards: 1.0).
+Use "confidence":"low" when you are not sure about this exact card or its current terms. Never invent facts: use null for unknown fields,
+"lounge_access":"NONE" if unsure, and "point_value_inr":null if you cannot say. Card terms change often, so be conservative.
 ''';
 
   Future<String> advise(List<CreditCardSummary> cards) async {
@@ -59,11 +95,22 @@ If you are not sure about the card, use "lounge_access":"NONE", point_value_inr 
     }
     final map = jsonDecode(clean) as Map<String, dynamic>;
     final lounge = (map['lounge_access'] as String? ?? 'NONE').toUpperCase();
+    String? str(String k) {
+      final v = map[k];
+      if (v == null) return null;
+      final t = v.toString().trim();
+      return (t.isEmpty || t.toLowerCase() == 'null') ? null : t;
+    }
+
     return CardFacts(
-      bestFor: map['best_for'] as String?,
+      bestFor: str('best_for'),
       loungeAccess: const ['NONE', 'DOMESTIC', 'INTERNATIONAL', 'BOTH'].contains(lounge) ? lounge : 'NONE',
       pointValue: (map['point_value_inr'] as num?)?.toDouble(),
-      notes: map['notes'] as String?,
+      pointRule: str('point_rule'),
+      rewardRate: str('reward_rate'),
+      loungeNote: str('lounge_note'),
+      annualFee: str('annual_fee'),
+      confident: (map['confidence'] as String? ?? 'low').toLowerCase() == 'high',
     );
   }
 

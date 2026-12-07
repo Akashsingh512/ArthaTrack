@@ -36,7 +36,7 @@ class AppConstants {
 
   // Database
   static const String databaseName = 'arthatrack_local.db';
-  static const int databaseVersion = 14;
+  static const int databaseVersion = 15;
 
   // App Version & In-App Updates
   static const String appVersion = '1.1.0';
