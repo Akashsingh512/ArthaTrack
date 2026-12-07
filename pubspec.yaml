@@ -1,7 +1,7 @@
 name: arthatrack
 description: "ArthaTrack - Production-ready, local-first personal finance tracker with BYOK AI & offline regex dual-engine parsing for India."
 publish_to: "none"
-version: 1.1.0+17
+version: 1.1.0+18
 
 environment:
   sdk: ^3.5.0
@@ -28,6 +28,7 @@ dependencies:
   # Formatting & State Management
   intl: ^0.19.0
   provider: ^6.1.2
+  sqflite_common_ffi_web: ^1.3.2
 
 dev_dependencies:
   flutter_test:
