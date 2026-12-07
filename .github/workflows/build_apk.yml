@@ -56,6 +56,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Read build number
+        id: ver
+        run: echo "build=$(grep '^version:' pubspec.yaml | sed 's/.*+//' | tr -d '\r ')" >> "$GITHUB_OUTPUT"
+
       - name: Prepare Named APK
         run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/ArthaTrack-Beta-v1.1.0.apk
 
@@ -70,28 +74,16 @@ jobs:
         if: github.ref == 'refs/heads/main'
         continue-on-error: true
         with:
-          tag_name: v1.1.0-beta17
-          name: "ArthaTrack Beta v1.1.0 (Build 17)"
+          tag_name: v1.1.0-beta${{ steps.ver.outputs.build }}
+          name: "ArthaTrack Beta v1.1.0 (Build ${{ steps.ver.outputs.build }})"
+          make_latest: true
           body: |
-            ### 🚀 ArthaTrack Beta v1.1.0 (Build 17)
-            
-            #### 🌟 Highlights & What's New in Build 17:
-            - **💱 Foreign Currency & USD Auto-Conversion**:
-              - Automatically detects transactions denominated in foreign currencies (USD, EUR, GBP) and converts them to INR (₹) at standard rates while preserving original forex metadata.
-            - **🛡️ Balance Isolation & Restriction Guards**:
-              - Strict balance isolation ensures "available balance" or "current balance" never leaks into transaction amounts (e.g. "spent 2.50 USD available amount is 200000").
-              - Pure balance inquiry notifications are automatically blocked from being recorded as transactions.
-            - **💾 Zero-Loss SQLite Notification Journal**:
-              - Native Kotlin SQLite write-ahead log (`NotificationDbHelper.kt`) guarantees At-Least-Once Delivery for ephemeral UPI push notifications (GPay, PhonePe, Paytm, CRED).
-              - Incoming transactions are safely persisted to disk even if the app UI or Flutter engine is closed or sleeping.
-            - **⚡ Permissions & Battery Saver Optimization Flow**:
-              - Startup bottom sheet modal automatically prompts for all essential tracking permissions (Bank SMS, Notification Access, Battery Saver Exemption).
-              - Dedicated guidance for OEM-specific "Special SMS Permission" (Xiaomi MIUI/HyperOS, Vivo, Oppo, Android 13+ restricted settings).
-              - First-class "Background & Battery Saver" card in Settings with live real-time status auto-refresh and direct exemption trigger (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`).
-            - **🔒 Auto-Rebind & Defensive Reliability**:
-              - Self-healing notification binder re-connection on disconnect and app resume.
-              - Multi-tier fallback intents to prevent any system crashes on customized OEM ROMs.
-            
+            ### 🚀 ArthaTrack Beta v1.1.0 (Build ${{ steps.ver.outputs.build }})
+
+            #### What's new:
+            - **💳 Credit Cards**: track limit, amount used, due dates, reward points and lounge access per card, with an AI advisor (uses your own AI key).
+            - Redesigned cards screen: card-style tiles, due-date banner, sectioned editor.
+
             #### 📲 Download & Install:
             Download **`ArthaTrack-Beta-v1.1.0.apk`** below to install directly on your Android phone!
             *(Application ID: `com.arthatrack.beta` — updates smoothly over previous builds)*
