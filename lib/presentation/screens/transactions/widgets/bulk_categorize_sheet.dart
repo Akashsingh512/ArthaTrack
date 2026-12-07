@@ -143,7 +143,7 @@ class _BulkCategorizeSheetState extends State<BulkCategorizeSheet> {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
                       color: isSelected ? catColor.withOpacity(0.2) : AppColors.surfaceElevated,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: isSelected ? catColor : const Color(0xFF334155),
                         width: isSelected ? 1.5 : 1.0,
@@ -203,7 +203,7 @@ class _BulkCategorizeSheetState extends State<BulkCategorizeSheet> {
                     color: _isCreatingNew
                         ? AppColors.emerald.withOpacity(0.2)
                         : AppColors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: _isCreatingNew ? AppColors.emerald : const Color(0xFF334155),
                       width: _isCreatingNew ? 1.5 : 1.0,

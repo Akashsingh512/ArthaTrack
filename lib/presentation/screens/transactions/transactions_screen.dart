@@ -519,7 +519,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                 builder: (ctx) => AlertDialog(
                                   backgroundColor: colors.surface,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
+                                    borderRadius: BorderRadius.circular(20),
                                     side: BorderSide(color: colors.border),
                                   ),
                                   title: Text(
@@ -977,14 +977,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           AppHaptics.selection();
           onSelected();
         },
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 240),
           curve: Curves.easeOutCubic,
           padding: padding,
           decoration: BoxDecoration(
             color: isSelected ? colors.emerald : colors.surfaceElevated,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(
               color: isSelected ? colors.emerald : colors.border,
               width: 1.0,

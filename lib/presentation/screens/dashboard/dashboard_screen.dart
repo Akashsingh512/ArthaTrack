@@ -80,11 +80,23 @@ class DashboardScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
+                          now.hour < 12
+                              ? 'GOOD MORNING'
+                              : (now.hour < 17 ? 'GOOD AFTERNOON' : 'GOOD EVENING'),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.6,
+                            color: colors.amber,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
                           'ArthaTrack',
                           style: TextStyle(
-                            fontSize: 22,
+                            fontSize: 26,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
+                            letterSpacing: -0.8,
                             color: colors.textPrimary,
                           ),
                         ),
@@ -359,7 +371,7 @@ class _FailedPaymentAlertBanner extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: colors.ruby.withOpacity(colors.isDark ? 0.12 : 0.06),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.ruby.withOpacity(0.35)),
       ),
       child: InkWell(

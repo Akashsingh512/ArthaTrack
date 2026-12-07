@@ -146,7 +146,7 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
                   Container(
                     decoration: BoxDecoration(
                       color: AppColors.surfaceElevated,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: const Color(0xFF334155)),
                     ),
                     child: Row(
@@ -165,7 +165,7 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
                               color: _type == 'EXPENSE'
                                   ? AppColors.ruby.withOpacity(0.2)
                                   : Colors.transparent,
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(24),
                             ),
                             child: AnimatedDefaultTextStyle(
                               duration: const Duration(milliseconds: 240),
@@ -192,7 +192,7 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
                               color: _type == 'INCOME'
                                   ? AppColors.emerald.withOpacity(0.2)
                                   : Colors.transparent,
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(24),
                             ),
                             child: AnimatedDefaultTextStyle(
                               duration: const Duration(milliseconds: 240),
@@ -441,7 +441,7 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
                           color: isSelected ? catColor.withOpacity(0.2) : AppColors.surfaceElevated,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: isSelected ? catColor : const Color(0xFF334155),
                             width: isSelected ? 1.5 : 1.0,

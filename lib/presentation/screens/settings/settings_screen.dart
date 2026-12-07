@@ -152,7 +152,7 @@ class _SettingsScreenState extends State<SettingsScreen>
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: color.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: color.withOpacity(0.4), width: 1.2),
       ),
       child: Row(
@@ -619,7 +619,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                                   selectedColor: context.colors.emerald,
                                   backgroundColor: context.colors.surfaceCard,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
+                                    borderRadius: BorderRadius.circular(20),
                                     side: BorderSide(
                                       color: isSelected
                                           ? context.colors.emerald
@@ -1445,7 +1445,7 @@ class _SettingsScreenState extends State<SettingsScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surfaceElevated,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
             Container(
@@ -1725,7 +1725,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: Color(0xFF334155)),
       ),
       color: AppColors.surface,
@@ -1839,7 +1839,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         builder: (ctx) => AlertDialog(
           backgroundColor: AppColors.surfaceElevated,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
           ),
           title: Row(
             children: [
@@ -1985,7 +1985,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: Color(0xFF334155)),
       ),
       color: AppColors.surface,
@@ -2182,13 +2182,13 @@ class _SettingsScreenState extends State<SettingsScreen>
         return Card(
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             side: const BorderSide(color: Color(0xFF334155)),
           ),
           color: AppColors.surface,
           child: InkWell(
             onTap: () => ManageCategoriesSheet.show(context),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -2515,7 +2515,7 @@ class _SettingsScreenState extends State<SettingsScreen>
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colors.surfaceElevated,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.border),
       ),
       child: Row(

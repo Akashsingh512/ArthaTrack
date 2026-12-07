@@ -270,7 +270,7 @@ class _AllocateSavingsSheetState extends State<AllocateSavingsSheet> {
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: AppColors.surfaceElevated.withOpacity(0.6),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: const Color(0xFF26334D)),
                       ),
                       child: Column(
@@ -337,7 +337,7 @@ class _AllocateSavingsSheetState extends State<AllocateSavingsSheet> {
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
                               color: isSelected ? AppColors.emerald.withOpacity(0.2) : AppColors.surfaceElevated,
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(20),
                               border: Border.all(
                                 color: isSelected ? AppColors.emerald : const Color(0xFF26334D),
                                 width: isSelected ? 1.5 : 1.0,

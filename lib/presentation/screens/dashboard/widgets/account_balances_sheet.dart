@@ -61,7 +61,7 @@ class _AccountBalancesSheetState extends State<AccountBalancesSheet> {
       builder: (ctx) => AlertDialog(
         backgroundColor: colors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: colors.border),
         ),
         title: Text(
@@ -209,7 +209,7 @@ class _AccountBalancesSheetState extends State<AccountBalancesSheet> {
       builder: (ctx) => AlertDialog(
         backgroundColor: colors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: colors.border),
         ),
         title: Text(

@@ -281,7 +281,7 @@ class _ManageCategoriesSheetState extends State<ManageCategoriesSheet> {
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(
                             color: isDefault ? AppColors.surfaceElevated : AppColors.primary.withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(24),
                             border: Border.all(
                               color: isDefault ? const Color(0xFF334155) : AppColors.primary.withOpacity(0.5),
                             ),

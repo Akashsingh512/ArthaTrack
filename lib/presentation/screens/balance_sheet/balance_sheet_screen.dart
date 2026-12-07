@@ -103,7 +103,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: colors.surfaceCard,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(24),
               border: Border.all(color: colors.border),
             ),
             child: Column(
@@ -532,7 +532,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
             return AlertDialog(
               backgroundColor: colors.surface,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(20),
                 side: BorderSide(color: colors.border),
               ),
               title: Text(
@@ -732,7 +732,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: colors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: colors.border),
         ),
         title: Text(
@@ -860,7 +860,7 @@ class _SummaryCard extends StatelessWidget {
     return Card(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(

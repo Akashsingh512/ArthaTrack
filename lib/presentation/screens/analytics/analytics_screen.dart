@@ -217,7 +217,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 AppHaptics.selection();
                 controller.setTimeRange(range);
               },
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(24),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -225,7 +225,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   color: isSelected
                       ? colors.primary.withOpacity(0.18)
                       : colors.surfaceCard,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(24),
                   border: Border.all(
                     color: isSelected ? colors.primary : colors.border,
                     width: isSelected ? 1.4 : 1.0,
@@ -314,7 +314,7 @@ class _KpiTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: colors.surfaceCard,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.border),
       ),
       child: Column(

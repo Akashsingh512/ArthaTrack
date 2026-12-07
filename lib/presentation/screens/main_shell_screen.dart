@@ -205,44 +205,40 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: colors.border, width: 1)),
+          color: colors.surface,
+          border: Border(top: BorderSide(color: colors.border.withOpacity(0.7), width: 1)),
         ),
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (i) {
+        child: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: (i) {
             AppHaptics.selection();
             setState(() => _currentIndex = i);
           },
-          backgroundColor: colors.surface,
-          selectedItemColor: colors.emerald,
-          unselectedItemColor: colors.textMuted,
-          type: BottomNavigationBarType.fixed,
-          selectedFontSize: 11,
-          unselectedFontSize: 11,
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.dashboard_outlined),
-              activeIcon: Icon(Icons.dashboard),
-              label: 'Dashboard',
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.space_dashboard_outlined),
+              selectedIcon: Icon(Icons.space_dashboard_rounded),
+              label: 'Home',
             ),
-            BottomNavigationBarItem(
+            NavigationDestination(
               icon: Icon(Icons.receipt_long_outlined),
-              activeIcon: Icon(Icons.receipt_long),
-              label: 'Transactions',
+              selectedIcon: Icon(Icons.receipt_long_rounded),
+              label: 'Activity',
             ),
-            BottomNavigationBarItem(
+            NavigationDestination(
               icon: Icon(Icons.insights_outlined),
-              activeIcon: Icon(Icons.insights_rounded),
-              label: 'Analytics',
+              selectedIcon: Icon(Icons.insights_rounded),
+              label: 'Insights',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.account_balance_outlined),
-              activeIcon: Icon(Icons.account_balance),
-              label: 'Balance Sheet',
+            NavigationDestination(
+              icon: Icon(Icons.account_balance_wallet_outlined),
+              selectedIcon: Icon(Icons.account_balance_wallet_rounded),
+              label: 'Wealth',
             ),
-            BottomNavigationBarItem(
+            NavigationDestination(
               icon: Icon(Icons.tune_outlined),
-              activeIcon: Icon(Icons.tune),
+              selectedIcon: Icon(Icons.tune_rounded),
               label: 'Settings',
             ),
           ],

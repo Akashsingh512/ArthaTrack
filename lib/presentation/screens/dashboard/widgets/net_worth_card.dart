@@ -28,14 +28,29 @@ class NetWorthCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colors.surfaceCard,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.border, width: 1),
+        gradient: colors.isDark
+            ? const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF172544), Color(0xFF0E1527)],
+              )
+            : null,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(
+          color: colors.isDark ? colors.amber.withOpacity(0.22) : colors.border,
+          width: 1,
+        ),
         boxShadow: colors.isDark
             ? [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.2),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
+                  color: Colors.black.withOpacity(0.45),
+                  blurRadius: 28,
+                  offset: const Offset(0, 14),
+                ),
+                BoxShadow(
+                  color: colors.amber.withOpacity(0.06),
+                  blurRadius: 40,
+                  spreadRadius: -4,
                 ),
               ]
             : [
@@ -82,7 +97,7 @@ class NetWorthCard extends StatelessWidget {
                   color: isPositive
                       ? colors.emerald.withOpacity(0.12)
                       : colors.ruby.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(24),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

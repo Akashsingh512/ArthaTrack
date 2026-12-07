@@ -8,6 +8,13 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      pageTransitionsTheme: _pageTransitions,
+      snackBarTheme: _snackBar(colors),
+      dialogTheme: _dialog(colors),
+      navigationBarTheme: _navBar(colors),
+      filledButtonTheme: _filledButton(colors),
+      floatingActionButtonTheme: _fab(colors),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: colors.emerald, linearTrackColor: colors.borderSubtle),
       brightness: Brightness.dark,
       scaffoldBackgroundColor: colors.background,
       primaryColor: colors.emerald,
@@ -30,7 +37,7 @@ class AppTheme {
         color: colors.surfaceCard,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(22),
           side: BorderSide(color: colors.border, width: 1),
         ),
       ),
@@ -56,7 +63,7 @@ class AppTheme {
         backgroundColor: colors.surface,
         modalBackgroundColor: colors.surface,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
@@ -82,15 +89,15 @@ class AppTheme {
         fillColor: colors.surfaceElevated,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colors.emerald, width: 1.8),
         ),
         hintStyle: TextStyle(color: colors.textMuted, fontSize: 14),
@@ -104,7 +111,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
       ),
@@ -126,6 +133,13 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      pageTransitionsTheme: _pageTransitions,
+      snackBarTheme: _snackBar(colors),
+      dialogTheme: _dialog(colors),
+      navigationBarTheme: _navBar(colors),
+      filledButtonTheme: _filledButton(colors),
+      floatingActionButtonTheme: _fab(colors),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: colors.emerald, linearTrackColor: colors.borderSubtle),
       brightness: Brightness.light,
       scaffoldBackgroundColor: colors.background,
       primaryColor: colors.emerald,
@@ -148,7 +162,7 @@ class AppTheme {
         color: colors.surfaceCard,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(22),
           side: BorderSide(color: colors.border, width: 1),
         ),
       ),
@@ -174,7 +188,7 @@ class AppTheme {
         backgroundColor: colors.surface,
         modalBackgroundColor: colors.surface,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
@@ -200,15 +214,15 @@ class AppTheme {
         fillColor: colors.surfaceElevated,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colors.emerald, width: 1.8),
         ),
         hintStyle: TextStyle(color: colors.textMuted, fontSize: 14),
@@ -222,7 +236,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
       ),
@@ -237,5 +251,68 @@ class AppTheme {
       ),
     );
   }
-}
 
+  // ---- Premium shared component themes ----
+  static const PageTransitionsTheme _pageTransitions = PageTransitionsTheme(
+    builders: {
+      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+    },
+  );
+
+  static SnackBarThemeData _snackBar(AppThemeColors c) => SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: c.surfaceElevated,
+        contentTextStyle: TextStyle(color: c.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w600),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: c.border),
+        ),
+      );
+
+  static DialogThemeData _dialog(AppThemeColors c) => DialogThemeData(
+        backgroundColor: c.surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: c.border),
+        ),
+        titleTextStyle: TextStyle(color: c.textPrimary, fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+      );
+
+  static NavigationBarThemeData _navBar(AppThemeColors c) => NavigationBarThemeData(
+        backgroundColor: c.surface,
+        elevation: 0,
+        height: 68,
+        indicatorColor: c.emerald.withOpacity(0.16),
+        surfaceTintColor: Colors.transparent,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+              fontSize: 11,
+              fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
+              color: states.contains(WidgetState.selected) ? c.emerald : c.textMuted,
+            )),
+        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+              size: 24,
+              color: states.contains(WidgetState.selected) ? c.emerald : c.textMuted,
+            )),
+      );
+
+  static FilledButtonThemeData _filledButton(AppThemeColors c) => FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: c.emerald,
+          foregroundColor: c.isDark ? Colors.black : Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+      );
+
+  static FloatingActionButtonThemeData _fab(AppThemeColors c) => FloatingActionButtonThemeData(
+        backgroundColor: c.emerald,
+        foregroundColor: c.isDark ? Colors.black : Colors.white,
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      );
+}
