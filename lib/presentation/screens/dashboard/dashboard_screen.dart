@@ -11,6 +11,7 @@ import '../../controllers/transaction_controller.dart';
 import '../../widgets/sms_sync_sheet.dart';
 import '../transactions/widgets/add_cash_transaction_sheet.dart';
 import '../transactions/widgets/edit_transaction_sheet.dart';
+import '../cards/credit_cards_screen.dart';
 import 'widgets/allocate_savings_sheet.dart';
 import 'widgets/category_breakdown_chart.dart';
 import 'widgets/monthly_budgets_card.dart';
@@ -160,6 +161,45 @@ class DashboardScreen extends StatelessWidget {
                     onSyncSms: () => _syncSms(context),
                     onSyncGmail: () => _syncGmail(context),
                   ),
+                const SizedBox(height: 12),
+
+                // Credit Cards: limits, due dates, points, lounge access
+                InkWell(
+                  onTap: () {
+                    AppHaptics.light();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const CreditCardsScreen()),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceCard,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: colors.border),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.credit_card, size: 20, color: colors.royalBlue),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Credit Cards',
+                                  style: TextStyle(
+                                      color: colors.textPrimary, fontWeight: FontWeight.w700, fontSize: 14)),
+                              Text('Limit, due dates, points & lounge access',
+                                  style: TextStyle(color: colors.textMuted, fontSize: 11.5)),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_right, color: colors.textMuted),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 16),
 
                 // Edge Case Alert: Payment Declined / Action Required

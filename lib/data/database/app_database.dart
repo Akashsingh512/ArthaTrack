@@ -8,6 +8,7 @@ import '../models/parsed_transaction.dart';
 import 'tables/accounts_table.dart';
 import 'tables/balance_sheet_table.dart';
 import 'tables/budgets_table.dart';
+import 'tables/credit_cards_table.dart';
 import 'tables/categories_table.dart';
 import 'tables/merchant_categories_table.dart';
 import 'tables/transactions_table.dart';
@@ -508,10 +509,16 @@ class AppDatabase {
         );
       } catch (_) {}
     }
+    if (oldVersion < 14) {
+      try {
+        await db.execute(CreditCardsTable.createTableQuery);
+      } catch (_) {}
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
     await db.execute(AccountsTable.createTableQuery);
+    await db.execute(CreditCardsTable.createTableQuery);
     await db.execute(BalanceSheetTable.createTableQuery);
     await db.execute(TransactionsTable.createTableQuery);
     await db.execute(BudgetsTable.createTableQuery);
