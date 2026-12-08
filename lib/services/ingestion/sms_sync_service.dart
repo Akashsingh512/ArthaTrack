@@ -179,6 +179,9 @@ class SmsSyncService {
       int scannedCount = rawMessages.length;
       int processedCount = 0;
       final seenAccountsWithBalance = <int>{};
+      // Newest 'Avl bal' per account, applied AFTER all imports so imported transactions are not double counted
+      final balanceSnapshots = <int, double>{};
+      final balanceSnapshotTimes = <int, DateTime>{};
 
       // 2.2 PRE-LOAD IN-MEMORY CHECKPOINT & DELETED BLACKLIST: Instant resume from where it stopped
       final existingRawTexts = await _transactionRepo.getAllRawTextsSet();
@@ -307,10 +310,8 @@ class SmsSyncService {
               if (acc != null && !acc.isCreditCard) {
                 if (!seenAccountsWithBalance.contains(resolvedAccountId)) {
                   seenAccountsWithBalance.add(resolvedAccountId);
-                  await _accountRepo.updateBalance(
-                    resolvedAccountId,
-                    parsed.updatedBalance!,
-                  );
+                  balanceSnapshots[resolvedAccountId] = parsed.updatedBalance!;
+                  balanceSnapshotTimes[resolvedAccountId] = txDate ?? DateTime.now();
                 }
               }
             }
@@ -331,6 +332,19 @@ class SmsSyncService {
             await _channel.invokeMethod('cancelSyncNotification');
           } catch (_) {}
         }
+      }
+
+      // 6. Set each account to its real bank balance (from the newest SMS), now that every import is done.
+      // Skipped when a newer transaction already exists, so an old date-range sync cannot roll a balance back.
+      for (final entry in balanceSnapshots.entries) {
+        try {
+          final latest = await _transactionRepo.getLatestTransactionDate(entry.key);
+          final snapAt = balanceSnapshotTimes[entry.key];
+          if (latest != null && snapAt != null && snapAt.isBefore(latest.subtract(const Duration(minutes: 1)))) {
+            continue;
+          }
+          await _accountRepo.updateBalance(entry.key, entry.value);
+        } catch (_) {}
       }
 
       return SmsSyncResult(

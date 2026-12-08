@@ -12,6 +12,18 @@ class TransactionRepository {
   TransactionRepository({AppDatabase? dbProvider})
     : _dbProvider = dbProvider ?? AppDatabase.instance;
 
+  /// Date of the newest transaction on an account, or null if it has none.
+  Future<DateTime?> getLatestTransactionDate(int accountId) async {
+    final db = await _dbProvider.database;
+    final rows = await db.rawQuery(
+      'SELECT MAX(${TransactionsTable.colDate}) AS latest FROM ${TransactionsTable.tableName} '
+      'WHERE ${TransactionsTable.colAccountId} = ?',
+      [accountId],
+    );
+    final v = rows.isEmpty ? null : rows.first['latest'] as String?;
+    return v == null ? null : DateTime.tryParse(v);
+  }
+
   Future<List<TransactionModel>> getAllTransactions() async {
     final db = await _dbProvider.database;
     final maps = await db.query(
