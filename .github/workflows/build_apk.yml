@@ -81,9 +81,12 @@ jobs:
             ### 🚀 ArthaTrack v1.1.0 (Build ${{ steps.ver.outputs.build }})
 
             #### What's new:
-            - **✨ Premium redesign**: deeper ink palette with gold accents, pill navigation bar, rounded cards, new headers on Home, Activity, Insights, Wealth and Settings, and a gradient net worth hero.
-            - **💳 Credit Cards**: add a card by name and the app finds the points value, lounge access and benefits (AI), and the due date from your bank SMS. Everything is editable.
-            - Limit, amount used, due-date banner and an AI card advisor.
+            - **✨ Premium redesign** across Home, Activity, Insights, Wealth and Settings.
+            - **💳 Credit Cards**: add a card by name; points value, lounge access and benefits (AI) and due date (bank SMS) are found for you.
+            - **🔁 Self transfers**: money moved between your own accounts is no longer counted as income or spending.
+            - **🧾 Duplicate fix**: two separate payments of the same amount (e.g. two Groww SIPs) are no longer merged into one.
+            - **📜 List fix**: deleting an entry keeps your scroll position.
+            - Removed the notification-access permission and the "Beta" label.
 
             #### 📲 Download & Install:
             Download **`ArthaTrack-Beta-v1.1.0.apk`** below to install directly on your Android phone!
