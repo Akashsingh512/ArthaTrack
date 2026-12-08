@@ -417,7 +417,8 @@ class _AccountBalancesSheetState extends State<AccountBalancesSheet> {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              IndianCurrencyFormatter.format(acc.balance.abs()),
+                              (acc.balance < 0 ? '−' : '') +
+                                  IndianCurrencyFormatter.format(acc.balance.abs()),
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 14,
