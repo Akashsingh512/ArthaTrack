@@ -234,6 +234,8 @@ class TransactionModel {
   bool get isRefund => type.toUpperCase() == 'REFUND';
   bool get isCredit => isIncome || isRefund;
   bool get isTransfer => category.toLowerCase() == 'transfer';
+  /// Money moved between the user's own accounts. Not income, not spending.
+  bool get isSelfTransfer => category.toLowerCase() == 'self transfer';
   bool get isFailed => status.toUpperCase() == 'FAILED';
   bool get isPendingHold => status.toUpperCase() == 'PENDING_HOLD';
   bool get isMandate =>

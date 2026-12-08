@@ -497,7 +497,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
               // Transaction List View
               Expanded(
-                child: controller.isLoading
+                child: (controller.isLoading && controller.transactions.isEmpty)
                     ? Center(
                         child: CircularProgressIndicator(color: colors.emerald),
                       )

@@ -107,7 +107,7 @@ class TransactionRepository {
           tx.amount > 0.0 &&
           tx.merchant != 'Unknown' &&
           tx.merchant != 'Unknown Merchant') {
-        final match = await db.query(
+        final matches = await db.query(
           DeletedTransactionsTable.tableName,
           where: '''
             ${DeletedTransactionsTable.colAmount} = ?
@@ -115,9 +115,15 @@ class TransactionRepository {
             AND ${DeletedTransactionsTable.colDate} LIKE ?
           ''',
           whereArgs: [tx.amount, tx.merchant.trim().toLowerCase(), '$datePrefix%'],
-          limit: 1,
         );
-        if (match.isNotEmpty) return true;
+        // Two real payments of the same amount to the same merchant on one day are different
+        // payments when each carries its own reference number.
+        final newRef = tx.referenceNumber?.trim() ?? '';
+        final blocked = matches.any((m) {
+          final oldRef = (m[DeletedTransactionsTable.colReferenceNumber] as String?)?.trim() ?? '';
+          return !(newRef.isNotEmpty && oldRef.isNotEmpty && newRef != oldRef);
+        });
+        if (blocked) return true;
       }
 
       return false;
@@ -175,8 +181,9 @@ class TransactionRepository {
     final datePrefix = tx.date.length >= 10 ? tx.date.substring(0, 10) : '';
 
     if (isMandateTxn && tx.amount > 0.0 && datePrefix.isNotEmpty) {
-      final nachMatch = await db.query(
+      final rows = await db.query(
         TransactionsTable.tableName,
+        columns: [TransactionsTable.colRawText],
         where:
             '''
           ${TransactionsTable.colAccountId} = ?
@@ -190,10 +197,35 @@ class TransactionRepository {
           )
         ''',
         whereArgs: [tx.accountId, tx.amount, '$datePrefix%'],
-        limit: 1,
       );
-      if (nachMatch.isNotEmpty) return true;
+      // One SIP produces an ACH-DR SMS AND a NACH SMS. Only treat the new message as a duplicate
+      // when an unmatched message of the OTHER kind exists; two separate SIPs of the same amount
+      // on one day must both be kept.
+      bool isAchStyle(String t) {
+        final l = t.toLowerCase();
+        return l.contains('ach-dr') && !l.contains('nach') && !l.contains('umrn');
+      }
+
+      final incomingAch = isAchStyle(tx.rawText);
+      var same = 0;
+      var other = 0;
+      for (final row in rows) {
+        final ach = isAchStyle((row[TransactionsTable.colRawText] as String?) ?? '');
+        if (ach == incomingAch) {
+          same++;
+        } else {
+          other++;
+        }
+      }
+      if (other > same) return true;
     }
+
+    // Rules 4 and 5 are only for the same event reported through two different channels
+    // (manual or email entry vs bank SMS). Two SMS with the same amount are two payments.
+    final incomingIsManualOrEmail = const ['MANUAL', 'EMAIL'].contains(tx.source.toUpperCase());
+    final channelClause = incomingIsManualOrEmail
+        ? ''
+        : "AND UPPER(${TransactionsTable.colSource}) IN ('MANUAL', 'EMAIL')";
 
     // 4. Same-Day Merchant & Amount Deduplication:
     // If a transaction with the same amount, type, and merchant already exists on the same calendar day
@@ -210,6 +242,7 @@ class TransactionRepository {
             AND ${TransactionsTable.colType} = ? 
             AND LOWER(${TransactionsTable.colMerchant}) = ?
             AND ${TransactionsTable.colDate} LIKE ?
+            $channelClause
           ''',
           whereArgs: [
             tx.amount,
@@ -238,6 +271,7 @@ class TransactionRepository {
           AND ${TransactionsTable.colType} = ? 
           AND ${TransactionsTable.colDate} >= ? 
           AND ${TransactionsTable.colDate} <= ?
+          $channelClause
         ''',
         whereArgs: [tx.amount, tx.type, startWindow, endWindow],
         limit: 1,
@@ -278,6 +312,11 @@ class TransactionRepository {
         );
       }
 
+      return id;
+    }).then((id) async {
+      try {
+        await markSelfTransfers(sinceDays: 2);
+      } catch (_) {}
       return id;
     });
   }
@@ -420,6 +459,7 @@ class TransactionRepository {
       FROM ${TransactionsTable.tableName}
       WHERE UPPER(${TransactionsTable.colType}) = 'EXPENSE'
         AND (${TransactionsTable.colStatus} IS NULL OR UPPER(${TransactionsTable.colStatus}) != 'FAILED')
+        AND LOWER(${TransactionsTable.colCategory}) != 'self transfer'
         AND ${TransactionsTable.colDate} >= ?
         AND ${TransactionsTable.colDate} < ?
     ''',
@@ -451,6 +491,7 @@ class TransactionRepository {
       FROM ${TransactionsTable.tableName}
       WHERE UPPER(${TransactionsTable.colType}) IN ('INCOME', 'REFUND')
         AND (${TransactionsTable.colStatus} IS NULL OR UPPER(${TransactionsTable.colStatus}) != 'FAILED')
+        AND LOWER(${TransactionsTable.colCategory}) != 'self transfer'
         AND ${TransactionsTable.colDate} >= ?
         AND ${TransactionsTable.colDate} < ?
     ''',
@@ -483,6 +524,7 @@ class TransactionRepository {
       FROM ${TransactionsTable.tableName}
       WHERE UPPER(${TransactionsTable.colType}) = 'EXPENSE'
         AND (${TransactionsTable.colStatus} IS NULL OR UPPER(${TransactionsTable.colStatus}) != 'FAILED')
+        AND LOWER(${TransactionsTable.colCategory}) != 'self transfer'
         AND ${TransactionsTable.colDate} >= ?
         AND ${TransactionsTable.colDate} < ?
       GROUP BY ${TransactionsTable.colCategory}
@@ -551,32 +593,25 @@ class TransactionRepository {
     final all = await getAllTransactions();
     final toDeleteIds = <int>{};
 
-    // 1. Clean up duplicate NACH vs ACH records (prefer NACH with merchant and UMRN over premature ACH-DR)
-    for (var i = 0; i < all.length; i++) {
-      for (var j = i + 1; j < all.length; j++) {
-        final a = all[i];
-        final b = all[j];
-        if (a.id == null || b.id == null) continue;
-        if (toDeleteIds.contains(a.id) || toDeleteIds.contains(b.id)) continue;
-
-        if (a.accountId == b.accountId && (a.amount - b.amount).abs() < 0.01) {
-          final aDate = a.date.length >= 10 ? a.date.substring(0, 10) : '';
-          final bDate = b.date.length >= 10 ? b.date.substring(0, 10) : '';
-          if (aDate.isNotEmpty && aDate == bDate) {
-            final aIsAch = a.rawText.contains('ACH-DR');
-            final bIsAch = b.rawText.contains('ACH-DR');
-            final aIsNach =
-                a.rawText.contains('NACH debit') || a.rawText.contains('UMRN');
-            final bIsNach =
-                b.rawText.contains('NACH debit') || b.rawText.contains('UMRN');
-
-            if (aIsAch && bIsNach) {
-              toDeleteIds.add(a.id!);
-            } else if (bIsAch && aIsNach) {
-              toDeleteIds.add(b.id!);
-            }
-          }
-        }
+    // 1. Clean up duplicate NACH vs ACH records (prefer NACH with merchant and UMRN over premature ACH-DR).
+    // Count-based, so two separate SIPs of the same amount on one day are both kept.
+    bool isNachText(String t) => t.contains('NACH debit') || t.contains('UMRN');
+    final groups = <String, List<TransactionModel>>{};
+    for (final t in all) {
+      if (t.id == null) continue;
+      final nach = isNachText(t.rawText);
+      final ach = t.rawText.contains('ACH-DR') && !nach;
+      if (!nach && !ach) continue;
+      final d = t.date.length >= 10 ? t.date.substring(0, 10) : '';
+      if (d.isEmpty) continue;
+      groups.putIfAbsent('${t.accountId}|${t.amount.toStringAsFixed(2)}|$d', () => []).add(t);
+    }
+    for (final g in groups.values) {
+      final achs = g.where((t) => !isNachText(t.rawText)).toList();
+      final nachCount = g.length - achs.length;
+      final removeCount = achs.length < nachCount ? achs.length : nachCount;
+      for (var i = 0; i < removeCount; i++) {
+        toDeleteIds.add(achs[i].id!);
       }
     }
 
@@ -632,6 +667,64 @@ class TransactionRepository {
       ''');
     } catch (_) {}
 
+    try {
+      await markSelfTransfers();
+    } catch (_) {}
+
     return toDeleteIds.length;
+  }
+
+  /// Finds money moved between the user's OWN accounts (same amount leaves one account and
+  /// arrives in another within 10 minutes) and labels both sides 'Self Transfer', so they are
+  /// not counted as income or spending. Returns how many rows were marked.
+  Future<int> markSelfTransfers({int sinceDays = 400}) async {
+    final db = await _dbProvider.database;
+    final since = DateTime.now().subtract(Duration(days: sinceDays)).toIso8601String();
+    final rows = await db.query(
+      TransactionsTable.tableName,
+      where: '''
+        UPPER(${TransactionsTable.colType}) IN ('EXPENSE', 'INCOME')
+        AND (${TransactionsTable.colStatus} IS NULL OR UPPER(${TransactionsTable.colStatus}) != 'FAILED')
+        AND LOWER(${TransactionsTable.colCategory}) NOT IN ('self transfer', 'salary')
+        AND ${TransactionsTable.colDate} >= ?
+      ''',
+      whereArgs: [since],
+    );
+    final txs = rows.map((e) => TransactionModel.fromMap(e)).toList();
+
+    final incomesByAmount = <int, List<TransactionModel>>{};
+    for (final t in txs) {
+      if (t.id != null && t.type.toUpperCase() == 'INCOME') {
+        incomesByAmount.putIfAbsent((t.amount * 100).round(), () => []).add(t);
+      }
+    }
+
+    final used = <int>{};
+    final toMark = <int>{};
+    for (final e in txs) {
+      if (e.id == null || !e.isExpense) continue;
+      final ed = DateTime.tryParse(e.date);
+      if (ed == null) continue;
+      final candidates = incomesByAmount[(e.amount * 100).round()];
+      if (candidates == null) continue;
+      for (final i in candidates) {
+        if (used.contains(i.id) || i.accountId == e.accountId) continue;
+        final idt = DateTime.tryParse(i.date);
+        if (idt == null) continue;
+        if (ed.difference(idt).abs() > const Duration(minutes: 10)) continue;
+        used.add(i.id!);
+        toMark..add(e.id!)..add(i.id!);
+        break;
+      }
+    }
+    if (toMark.isEmpty) return 0;
+
+    final placeholders = List.filled(toMark.length, '?').join(',');
+    await db.rawUpdate(
+      "UPDATE ${TransactionsTable.tableName} SET ${TransactionsTable.colCategory} = 'Self Transfer' "
+      'WHERE ${TransactionsTable.colId} IN ($placeholders)',
+      toMark.toList(),
+    );
+    return toMark.length;
   }
 }

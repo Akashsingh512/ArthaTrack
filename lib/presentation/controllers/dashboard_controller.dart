@@ -60,6 +60,10 @@ class DashboardController extends ChangeNotifier {
 
       // 2. Fetch Monthly Expense Aggregation
       final now = DateTime.now();
+      try {
+        // Label bank-to-bank moves as Self Transfer first so they never count as income or spending
+        await _transactionRepo.markSelfTransfers();
+      } catch (_) {}
       _totalMonthlyExpense = await _transactionRepo.getTotalMonthlyExpenses(forMonth: now);
       _totalMonthlyIncome = await _transactionRepo.getTotalMonthlyIncome(forMonth: now);
       _categoryExpenses = await _transactionRepo.getCategoryExpenses(forMonth: now);

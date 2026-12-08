@@ -21,6 +21,7 @@ class CategoryRepository {
     'Investment',
     'Salary',
     'Transfer',
+    'Self Transfer',
     'Other',
   ];
 

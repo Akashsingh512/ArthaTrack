@@ -100,7 +100,7 @@ class _SetBudgetSheetState extends State<SetBudgetSheet> {
     final isEditing = widget.existingBudget != null;
     final catController = Provider.of<CategoryController>(context);
     final availableCategories = catController.categories
-        .where((c) => c != 'Salary' && c != 'Transfer')
+        .where((c) => c != 'Salary' && c != 'Transfer' && c != 'Self Transfer')
         .toList();
     if (!availableCategories.contains(_selectedCategory)) {
       availableCategories.add(_selectedCategory);

@@ -47,11 +47,11 @@ class TransactionController extends ChangeNotifier {
   int get failedCount => _allTransactions.where((t) => t.isFailed).length;
 
   double get filteredIncome => _filteredTransactions
-      .where((t) => t.isCredit && !t.isFailed)
+      .where((t) => t.isCredit && !t.isFailed && !t.isSelfTransfer)
       .fold(0.0, (sum, t) => sum + t.amount);
 
   double get filteredExpense => _filteredTransactions
-      .where((t) => t.isExpense && !t.isFailed)
+      .where((t) => t.isExpense && !t.isFailed && !t.isSelfTransfer)
       .fold(0.0, (sum, t) => sum + t.amount);
 
   /// Returns distinct months present in all loaded transactions, newest first
@@ -71,9 +71,12 @@ class TransactionController extends ChangeNotifier {
     return sorted;
   }
 
-  Future<void> loadTransactions() async {
-    _isLoading = true;
-    notifyListeners();
+  /// [showLoading] false reloads quietly (after delete / edit) so the list keeps its scroll position.
+  Future<void> loadTransactions({bool showLoading = true}) async {
+    if (showLoading) {
+      _isLoading = true;
+      notifyListeners();
+    }
 
     try {
       await _transactionRepo.cleanupDuplicateTransactions();
@@ -197,12 +200,12 @@ class TransactionController extends ChangeNotifier {
       previousAccountId: previousAccountId,
       previousType: previousType,
     );
-    await loadTransactions();
+    await loadTransactions(showLoading: false);
   }
 
   Future<void> deleteTransaction(int id) async {
     await _transactionRepo.deleteTransaction(id);
-    await loadTransactions();
+    await loadTransactions(showLoading: false);
   }
 
   // --- Multi-Select Bulk Actions ---

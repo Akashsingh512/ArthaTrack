@@ -214,6 +214,7 @@ class AnalyticsController extends ChangeNotifier {
     }
 
     for (final tx in _filteredTransactions) {
+      if (tx.isSelfTransfer) continue; // own-account moves are not income or spending
       final dt = DateTime.tryParse(tx.date);
 
       if (tx.isExpense) {
