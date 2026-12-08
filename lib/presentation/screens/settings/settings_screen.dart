@@ -120,10 +120,6 @@ class _SettingsScreenState extends State<SettingsScreen>
                 _buildSmsPermissionSection(context, settings),
                 const SizedBox(height: 20),
 
-                // Android Notification Listener Permission Section
-                _buildNotificationPermissionSection(context, settings),
-                const SizedBox(height: 20),
-
                 // Background Persistence & Battery Saver Exemption Section
                 _buildBatteryOptimizationSection(context, settings),
                 const SizedBox(height: 20),
@@ -2363,7 +2359,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'ArthaTrack Beta v${AppConstants.appVersion}',
+                          'ArthaTrack v${AppConstants.appVersion}',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,

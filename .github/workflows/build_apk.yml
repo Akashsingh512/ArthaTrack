@@ -75,10 +75,10 @@ jobs:
         continue-on-error: true
         with:
           tag_name: v1.1.0-beta${{ steps.ver.outputs.build }}
-          name: "ArthaTrack Beta v1.1.0 (Build ${{ steps.ver.outputs.build }})"
+          name: "ArthaTrack v1.1.0 (Build ${{ steps.ver.outputs.build }})"
           make_latest: true
           body: |
-            ### 🚀 ArthaTrack Beta v1.1.0 (Build ${{ steps.ver.outputs.build }})
+            ### 🚀 ArthaTrack v1.1.0 (Build ${{ steps.ver.outputs.build }})
 
             #### What's new:
             - **✨ Premium redesign**: deeper ink palette with gold accents, pill navigation bar, rounded cards, new headers on Home, Activity, Insights, Wealth and Settings, and a gradient net worth hero.

@@ -46,7 +46,7 @@ class UpdateInfo {
       latestVersion: currentVersion,
       latestBuild: currentBuild,
       tagName: 'v$currentVersion-beta$currentBuild',
-      releaseName: 'ArthaTrack Beta v$currentVersion (Build $currentBuild)',
+      releaseName: 'ArthaTrack v$currentVersion (Build $currentBuild)',
       releaseNotes: '',
       apkDownloadUrl: '',
       apkSizeMb: 0.0,
@@ -221,7 +221,7 @@ class AppUpdateService {
             latestVersion: AppConstants.appVersion,
             latestBuild: foundBuild,
             tagName: tag,
-            releaseName: 'ArthaTrack Beta (Build $foundBuild)',
+            releaseName: 'ArthaTrack (Build $foundBuild)',
             releaseNotes:
                 'A new update (Build $foundBuild) is available with latest bug fixes and improvements.',
             apkDownloadUrl: apkUrl,
@@ -271,7 +271,7 @@ class AppUpdateService {
               tagName: tag,
               releaseName: title.isNotEmpty
                   ? title
-                  : 'ArthaTrack Beta (Build $foundBuild)',
+                  : 'ArthaTrack (Build $foundBuild)',
               releaseNotes:
                   'A new update (Build $foundBuild) is available on GitHub.',
               apkDownloadUrl: apkUrl,

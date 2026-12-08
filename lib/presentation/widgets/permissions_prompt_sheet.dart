@@ -22,11 +22,10 @@ class PermissionsPromptSheet extends StatefulWidget {
     final notifChannel = NotificationListenerChannel();
 
     final isSmsGranted = await smsService.isPermissionGranted();
-    final isNotifGranted = await notifChannel.isPermissionGranted();
     final isBatteryIgnored = await notifChannel.isIgnoringBatteryOptimizations();
 
     // If all essential permissions are already granted and not forced, skip popup
-    if (!force && isSmsGranted && isNotifGranted && isBatteryIgnored) {
+    if (!force && isSmsGranted && isBatteryIgnored) {
       return false;
     }
 
@@ -54,7 +53,6 @@ class _PermissionsPromptSheetState extends State<PermissionsPromptSheet>
   final _notifChannel = NotificationListenerChannel();
 
   bool _smsGranted = false;
-  bool _notifListenerGranted = false;
   bool _batteryIgnored = false;
   bool _postNotifGranted = false;
 
@@ -80,26 +78,24 @@ class _PermissionsPromptSheetState extends State<PermissionsPromptSheet>
 
   Future<void> _checkAllPermissions() async {
     final sms = await _smsService.isPermissionGranted();
-    final notif = await _notifChannel.isPermissionGranted();
     final battery = await _notifChannel.isIgnoringBatteryOptimizations();
     final postNotif = await _notifChannel.checkPostNotificationPermission();
 
     if (mounted) {
       setState(() {
         _smsGranted = sms;
-        _notifListenerGranted = notif;
         _batteryIgnored = battery;
         _postNotifGranted = postNotif;
       });
 
-      if (_smsGranted && _notifListenerGranted && _batteryIgnored) {
+      if (_smsGranted && _batteryIgnored) {
         widget.onAllGranted?.call();
       }
     }
   }
 
   bool get _allCriticalGranted =>
-      _smsGranted && _notifListenerGranted && _batteryIgnored;
+      _smsGranted && _batteryIgnored;
 
   Future<void> _requestSms() async {
     AppHaptics.medium();
@@ -114,12 +110,6 @@ class _PermissionsPromptSheetState extends State<PermissionsPromptSheet>
   Future<void> _openSpecialSmsSettings() async {
     AppHaptics.medium();
     await _smsService.openAppSettings();
-    await _checkAllPermissions();
-  }
-
-  Future<void> _requestNotifListener() async {
-    AppHaptics.medium();
-    await _notifChannel.openSettings();
     await _checkAllPermissions();
   }
 
@@ -143,10 +133,6 @@ class _PermissionsPromptSheetState extends State<PermissionsPromptSheet>
         await _smsService.openAppSettings();
         return;
       }
-    }
-    if (!_notifListenerGranted && mounted) {
-      await _notifChannel.openSettings();
-      return;
     }
     if (!_batteryIgnored && mounted) {
       await _notifChannel.requestIgnoreBatteryOptimizations();
@@ -345,23 +331,7 @@ class _PermissionsPromptSheetState extends State<PermissionsPromptSheet>
 
                     const SizedBox(height: 12),
 
-                    // 2. Notification Listener (Push-Only UPI)
-                    _buildPermissionCard(
-                      context,
-                      icon: Icons.notifications_active_rounded,
-                      iconColor: colors.amber,
-                      title: 'UPI Notification Listener',
-                      badgeText: 'CRITICAL FOR GPAY/PHONEPE',
-                      description:
-                          'Captures real-time push payments from Google Pay, PhonePe, Paytm, and CRED when banks do not send an SMS.',
-                      isGranted: _notifListenerGranted,
-                      primaryActionLabel: 'Enable Notification Access',
-                      onPrimaryAction: _requestNotifListener,
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    // 3. Battery Saver Exemption
+                    // 2. Battery Saver Exemption
                     _buildPermissionCard(
                       context,
                       icon: Icons.battery_charging_full_rounded,
@@ -369,7 +339,7 @@ class _PermissionsPromptSheetState extends State<PermissionsPromptSheet>
                       title: 'Battery Saver Exemption',
                       badgeText: 'RECOMMENDED FOR UPTIME',
                       description:
-                          'Prevents Android OEM task-killers from terminating the notification listener when your screen is locked.',
+                          'Stops Android from putting ArthaTrack to sleep so bank SMS transactions are captured on time.',
                       isGranted: _batteryIgnored,
                       primaryActionLabel: 'Allow Unrestricted Background',
                       onPrimaryAction: _requestBatteryOptimization,
@@ -377,7 +347,7 @@ class _PermissionsPromptSheetState extends State<PermissionsPromptSheet>
 
                     const SizedBox(height: 12),
 
-                    // 4. Notification Posting (Android 13+)
+                    // 3. Notification Posting (Android 13+)
                     _buildPermissionCard(
                       context,
                       icon: Icons.notifications_outlined,
