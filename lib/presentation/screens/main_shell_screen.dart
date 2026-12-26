@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/app_haptics.dart';
+import '../../data/models/transaction_model.dart';
 import '../../services/backup/backup_service.dart';
 import '../../services/ingestion/notification_listener_channel.dart';
 import '../../services/ingestion/sms_sync_service.dart';
@@ -29,6 +31,8 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
   int _currentIndex = 0;
   final _notificationChannel = NotificationListenerChannel();
   final _smsSyncService = SmsSyncService();
+  final List<TransactionModel> _captured = [];
+  Timer? _capturedTimer;
 
   @override
   void initState() {
@@ -37,23 +41,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
 
     // Start background listening to the Android native NotificationListenerService & SmsReceiver EventChannel
     _notificationChannel.startListening(
-      onTransactionParsed: (tx) {
-        if (mounted) {
-          Provider.of<DashboardController>(context, listen: false).loadDashboardData();
-          Provider.of<TransactionController>(context, listen: false).loadTransactions();
-          Provider.of<AnalyticsController>(context, listen: false).loadAnalytics();
-          Provider.of<BalanceSheetController>(context, listen: false).loadBalanceSheet();
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Auto-captured ${tx.type}: ₹${tx.amount.toStringAsFixed(2)} at ${tx.merchant}',
-              ),
-              backgroundColor: AppColors.emerald,
-            ),
-          );
-        }
-      },
+      onTransactionParsed: _onCaptured,
     );
 
     // Initial load & automatic silent detection of any new SMS messages
@@ -81,6 +69,37 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     });
   }
 
+  /// Several payments can arrive together (e.g. on app open), so refresh the screens and
+  /// show a message once for the whole group instead of once per payment.
+  void _onCaptured(TransactionModel tx) {
+    _captured.add(tx);
+    _capturedTimer?.cancel();
+    _capturedTimer = Timer(const Duration(milliseconds: 400), () {
+      if (!mounted || _captured.isEmpty) return;
+      final count = _captured.length;
+      final last = _captured.last;
+      _captured.clear();
+      _reloadAll();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            count == 1
+                ? 'Auto-captured ${last.type}: ₹${last.amount.toStringAsFixed(2)} at ${last.merchant}'
+                : 'Auto-captured $count new transactions',
+          ),
+          backgroundColor: AppColors.emerald,
+        ),
+      );
+    });
+  }
+
+  void _reloadAll() {
+    Provider.of<DashboardController>(context, listen: false).loadDashboardData();
+    Provider.of<TransactionController>(context, listen: false).loadTransactions();
+    Provider.of<AnalyticsController>(context, listen: false).loadAnalytics();
+    Provider.of<BalanceSheetController>(context, listen: false).loadBalanceSheet();
+  }
+
   /// Checks if any essential tracking permissions are missing on app open and prompts the user
   Future<void> _checkAndPromptPermissions() async {
     try {
@@ -97,23 +116,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
       // Re-verify notification listener connection and drain any pending push notifications captured while in background
       _notificationChannel.ensureConnected();
       _notificationChannel.drainPendingNotifications(
-        onTransactionParsed: (tx) {
-          if (mounted) {
-            Provider.of<DashboardController>(context, listen: false).loadDashboardData();
-            Provider.of<TransactionController>(context, listen: false).loadTransactions();
-            Provider.of<AnalyticsController>(context, listen: false).loadAnalytics();
-            Provider.of<BalanceSheetController>(context, listen: false).loadBalanceSheet();
-
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Auto-captured ${tx.type}: ₹${tx.amount.toStringAsFixed(2)} at ${tx.merchant}',
-                ),
-                backgroundColor: AppColors.emerald,
-              ),
-            );
-          }
-        },
+        onTransactionParsed: _onCaptured,
       );
 
       // Clear any stale sync notification and automatically scan for new messages silently
@@ -124,14 +127,21 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
     }
   }
 
-  /// Automatically syncs recent SMS in the background if permission is granted
+  /// Automatically syncs recent SMS (if permitted) and bank emails (if Gmail is connected)
   Future<void> _autoDetectAndSyncRecentSms() async {
     try {
+      final settings = Provider.of<SettingsController>(context, listen: false);
       final hasPermission = await _smsSyncService.isPermissionGranted();
-      if (!hasPermission) return;
+      var imported = 0;
+      if (hasPermission) {
+        final result = await _smsSyncService.syncInbox(limit: 50, isSilent: true);
+        imported += result.importedCount;
+      }
+      // Emails go after SMS, never in parallel, so one payment reported by both is added once.
+      // They cover small payments (up to ₹500) that banks no longer have to send by SMS.
+      imported += await settings.autoSyncGmail();
 
-      final result = await _smsSyncService.syncInbox(limit: 50, isSilent: true);
-      if (result.importedCount > 0 && mounted) {
+      if (imported > 0 && mounted) {
         Provider.of<DashboardController>(context, listen: false).loadDashboardData();
         Provider.of<TransactionController>(context, listen: false).loadTransactions();
         Provider.of<AnalyticsController>(context, listen: false).loadAnalytics();
@@ -140,7 +150,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Auto-detected ${result.importedCount} new transaction${result.importedCount > 1 ? 's' : ''}',
+              'Auto-detected $imported new transaction${imported > 1 ? 's' : ''}',
             ),
             backgroundColor: AppColors.surfaceElevated,
             duration: const Duration(seconds: 3),
@@ -173,6 +183,7 @@ class _MainShellScreenState extends State<MainShellScreen> with WidgetsBindingOb
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _capturedTimer?.cancel();
     _notificationChannel.dispose();
     super.dispose();
   }

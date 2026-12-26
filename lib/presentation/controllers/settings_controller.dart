@@ -403,6 +403,19 @@ class SettingsController extends ChangeNotifier {
     }
   }
 
+  /// Quietly imports new bank emails when Gmail is connected. Returns how many were added.
+  Future<int> autoSyncGmail() async {
+    try {
+      final result = await _gmailService.autoSync();
+      return result?.importedCount ?? 0;
+    } catch (e) {
+      print('Gmail auto-sync skipped: $e');
+      return 0;
+    } finally {
+      notifyListeners(); // refresh the Connected / Disconnected badge
+    }
+  }
+
   Future<GmailScanResult> syncGmail({int maxEmails = 100}) async {
     _isGmailSyncing = true;
     notifyListeners();

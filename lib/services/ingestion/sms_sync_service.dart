@@ -317,10 +317,7 @@ class SmsSyncService {
             }
 
             // 5. Smart Deduplication: Drop if exact, matching UPI ref, or within time window
-            final isDup = await _transactionRepo.isDuplicate(tx);
-            if (isDup) continue;
-
-            await _transactionRepo.insertTransaction(tx);
+            if (await _transactionRepo.insertIfNew(tx) == null) continue;
             existingRawTexts.add(trimmedBody);
             importedCount++;
             onProgress?.call(processedCount, scannedCount, importedCount);

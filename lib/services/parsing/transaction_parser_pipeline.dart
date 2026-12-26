@@ -54,7 +54,7 @@ class TransactionParserPipeline {
           );
 
           if (aiParsed != null && aiParsed.amount > 0) {
-            return aiParsed;
+            return _withSenderBank(aiParsed, rawText, packageName);
           }
         }
       } catch (e) {
@@ -65,6 +65,15 @@ class TransactionParserPipeline {
 
     // 2. Attempt Fallback: Engine B (Offline Heuristic / Regex)
     final regexParsed = EngineBRegexParser.parse(rawText, packageName: packageName);
-    return regexParsed;
+    return regexParsed == null ? null : _withSenderBank(regexParsed, rawText, packageName);
+  }
+
+  /// When the message text does not name the bank, use the SMS sender (e.g. "VM-HDFCBK").
+  /// Live capture and inbox sync both come through here, so both pick the same account.
+  ParsedTransaction _withSenderBank(ParsedTransaction parsed, String rawText, String? sender) {
+    if ((parsed.paymentSource ?? '').trim().isNotEmpty || sender == null) return parsed;
+    if (IndianBankingConstants.getBankFromHeader(sender) == null) return parsed;
+    final source = EngineBRegexParser.parse(rawText, senderHeader: sender)?.paymentSource;
+    return source == null ? parsed : parsed.copyWith(paymentSource: source);
   }
 }

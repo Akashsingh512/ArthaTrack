@@ -45,7 +45,7 @@ class IndianBankingConstants {
   /// Extracts the clean bank name from a TRAI DLT SMS header (e.g. "VM-SBIINB" -> "SBI", "AD-HDFCBK" -> "HDFC Bank")
   static String? getBankFromHeader(String header) {
     var clean = header.trim().toUpperCase();
-    final m = RegExp(r'^(?:[A-Z]{2}-)?([A-Z]{6})$').firstMatch(clean);
+    final m = RegExp(r'^(?:[A-Z]{2}-)?([A-Z]{6})(?:-[A-Z])?$').firstMatch(clean);
     if (m != null && m.groupCount >= 1) {
       clean = m.group(1)!;
     }
@@ -205,9 +205,11 @@ class IndianBankingConstants {
     r'(?:INR|Rs\.?|₹|USD|US\$|\$|EUR|€|GBP|£|AED|CAD|AUD|SGD|'
     r'EMI\s+of(?:\s+(?:INR|Rs\.?|₹|USD|US\$|\$|EUR|€|GBP|£|AED))?|'
     r'Refund\s+of(?:\s+(?:INR|Rs\.?|₹|USD|US\$|\$|EUR|€|GBP|£|AED))?|'
-    r'Hold\s+of(?:\s+(?:INR|Rs\.?|₹|USD|US\$|\$|EUR|€|GBP|£|AED))?)\s*([\d,]+(?:\.\d{1,2})?)'
+    r'Hold\s+of(?:\s+(?:INR|Rs\.?|₹|USD|US\$|\$|EUR|€|GBP|£|AED))?)\s*(\d[\d,]*(?:\.\d{1,2})?)'
     r'|'
-    r'([\d,]+(?:\.\d{1,2})?)\s*(?:USD|US\$|\$|EUR|€|GBP|£|AED|INR|Rs\.?|₹)\b'
+    // Must start with a digit (not the comma in "Customer, INR 500") and must not be a number
+    // that merely sits before the real amount ("A/c 1234 INR 500")
+    r'(\d[\d,]*(?:\.\d{1,2})?)\s*(?:USD|US\$|\$|EUR|€|GBP|£|AED|INR|Rs\.?|₹)\b(?!\.?\s*\d)'
     r')',
     caseSensitive: false,
   );
@@ -301,7 +303,7 @@ class IndianBankingConstants {
 
   // 4. Reference Number Regex for Cross-Message Deduplication (UPI Ref, UMRN, RRN, IMPS)
   static final RegExp referenceNumberRegex = RegExp(
-    r'(?:UPI\s*Ref(?:\s*[:\-]|(?:\s*No\.?[:\s]*))|Ref(?:\s*No\.?|Num\.?)?[:\s]*|RRN[:\s]*|Txn\s*(?:Id|ID|no\.?)?[:\s]*|IMPS\s*(?:Ref)?[:\s]*|UPI\/(?:P2A|P2M|P2P)\/|IMPS\/(?:P2A|P2M|P2P)\/|UMRN\s+)\s*([A-Za-z0-9]{6,25})',
+    r'(?:UPI\s*Ref(?:\s*[:\-]|(?:\s*No\.?[:\s]*))|Ref(?:erence)?(?:\s*(?:No|Number|Num)\.?)?(?:\s+is)?[:\s]*|RRN[:\s]*|Txn\s*(?:Id|ID|no\.?)?[:\s]*|IMPS\s*(?:Ref)?[:\s]*|UPI\/(?:P2A|P2M|P2P)\/|IMPS\/(?:P2A|P2M|P2P)\/|UMRN\s+)\s*(?!erence\b|number\b)([A-Za-z0-9]{6,25})',
     caseSensitive: false,
   );
 
@@ -820,8 +822,4 @@ class IndianBankingConstants {
     ],
     'Refund': ['refund', 'reversal', 'auto-reversed', 'reversed'],
   };
-
-  // Gmail Search Queries
-  static const String gmailTransactionQuery =
-      'debited OR credited OR spent OR "₹" OR "INR" OR "Rs."';
 }

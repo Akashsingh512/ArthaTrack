@@ -81,12 +81,11 @@ jobs:
             ### 🚀 ArthaTrack v1.1.0 (Build ${{ steps.ver.outputs.build }})
 
             #### What's new:
-            - **🏦 Balance fix**: Sync SMS now sets each bank balance from your newest bank SMS after importing, so imported transactions are no longer counted twice and net worth stays accurate.
-            - **➖ Negative balances** now show a minus sign in Accounts & Balances.
-            - Self transfers between your own accounts are not counted as income or spending.
-            - Two separate same-amount payments (e.g. two SIPs) are no longer merged.
-            - Deleting an entry keeps your scroll position.
-            - Premium redesign, Credit Cards auto-detect, notification-access permission removed.
+            - **🔁 Duplicate SMS fix**: One bank SMS is no longer added twice. Old double copies are removed when you open the app.
+            - **📧 Bank emails (Gmail)**: From 1 Jan 2027 banks may stop SMS for payments up to ₹500. Connect Gmail in Settings to track those from bank emails. Needs the Google Cloud setup shown in the app.
+            - **💬 Missed SMS fix**: Messages written like "Dear Customer, INR 500" are now read correctly.
+            - **🏦 Right account**: When an SMS does not name the bank, the sender is used to pick the account.
+            - Smoother refresh when several payments arrive together.
 
             #### 📲 Download & Install:
             Download **`ArthaTrack-Beta-v1.1.0.apk`** below to install directly on your Android phone!

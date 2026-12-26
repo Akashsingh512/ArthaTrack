@@ -203,12 +203,17 @@ class NotificationListenerChannel {
     // ABSOLUTE SECURITY & RECURSION SHIELD: Never parse notifications originating from ArthaTrack itself
     if (pkgName == 'com.arthatrack.app') return null;
 
-    // Combine text fields for full context
-    final fullRaw = '$title $text $bigText $subText'.trim();
+    // An SMS must be stored exactly as the inbox sync stores it (body only, source SMS),
+    // otherwise the sync cannot recognise it and adds the same payment a second time.
+    final isSms = pkgName == 'sms.provider.telephony';
+    final body = bigText.trim().isNotEmpty ? bigText : text;
+    final fullRaw = isSms
+        ? body.trim()
+        : '$title ${text == bigText ? '' : text} $bigText $subText'.replaceAll(RegExp(r' {2,}'), ' ').trim();
     if (fullRaw.isEmpty) return null;
 
     // Process through dual-engine pipeline
-    final parsed = await _pipeline.processText(fullRaw, packageName: pkgName);
+    final parsed = await _pipeline.processText(fullRaw, packageName: isSms ? title : pkgName);
     if (parsed == null || parsed.amount <= 0.0) return null;
 
     // Resolve matching account (find or create by detected paymentSource / bank name)
@@ -245,15 +250,13 @@ class NotificationListenerChannel {
     final tx = TransactionModel.fromParsed(
       parsed: parsed.copyWith(category: finalCategory),
       accountId: accountId,
-      source: 'NOTIFICATION',
+      source: isSms ? 'SMS' : 'NOTIFICATION',
       date: txDate,
     );
 
     // Comprehensive Smart Deduplication Check
-    final isDup = await _transactionRepo.isDuplicate(tx);
-    if (isDup) return null;
-
-    final insertedId = await _transactionRepo.insertTransaction(tx);
+    final insertedId = await _transactionRepo.insertIfNew(tx);
+    if (insertedId == null) return null;
     final savedTx = tx.copyWith(id: insertedId);
 
     // Update real account balance from live bank message if available (Savings / Bank accounts only)

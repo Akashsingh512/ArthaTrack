@@ -36,7 +36,20 @@ class AppDatabase {
       version: AppConstants.databaseVersion,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
+      onOpen: _createLookupIndexes,
     );
+  }
+
+  /// Keeps duplicate checks fast when there are thousands of transactions
+  Future<void> _createLookupIndexes(Database db) async {
+    const t = TransactionsTable.tableName;
+    try {
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_tx_amount_date ON $t (${TransactionsTable.colAmount}, ${TransactionsTable.colDate});',
+      );
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_tx_ref ON $t (${TransactionsTable.colReferenceNumber});');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_tx_raw ON $t (${TransactionsTable.colRawText});');
+    } catch (_) {}
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {

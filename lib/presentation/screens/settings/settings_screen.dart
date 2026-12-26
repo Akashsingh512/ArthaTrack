@@ -1215,7 +1215,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     ),
                     const SizedBox(width: 8),
                     const Text(
-                      'Gmail Ingestion (Read-Only)',
+                      'Bank Emails (Gmail)',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -1261,7 +1261,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             ),
             const SizedBox(height: 6),
             const Text(
-              'Google OAuth 2.0 integration with gmail.readonly scope to scan recent transaction confirmation emails with queries matching "debited", "credited", "spent", and "₹".',
+              'From 1 Jan 2027 banks may stop SMS for payments up to ₹500 and send email instead. Connect Gmail to track those too. Only emails from banks are read, and new ones are added each time you open the app.',
               style: TextStyle(fontSize: 12, color: AppColors.textMuted),
             ),
             if (isSignedIn && gmail.currentUser != null) ...[
@@ -1451,7 +1451,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     BuildContext context, [
     String? errorMessage,
   ]) {
-    const String packageName = 'com.arthatrack.app';
+    // Must match applicationId in android/app/build.gradle, not the Kotlin package
+    const String packageName = 'com.arthatrack.beta';
     const String sha1 =
         '1D:F8:96:94:51:9C:8F:7C:78:65:8D:6E:44:A6:F3:06:05:DA:47:D2';
     const String sha256 =
@@ -1502,19 +1503,21 @@ class _SettingsScreenState extends State<SettingsScreen>
                         color: AppColors.ruby.withOpacity(0.3),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.error_outline,
                           color: AppColors.ruby,
                           size: 18,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Google Play Services returned: ApiException 10 (DEVELOPER_ERROR).\nThis occurs when Google Cloud has not authorized your app fingerprint yet.',
-                            style: TextStyle(
+                            errorMessage.contains('ApiException: 10')
+                                ? 'Google sign-in error 10: this app is not registered in Google Cloud yet. Follow the steps below.'
+                                : 'Google sign-in failed: $errorMessage',
+                            style: const TextStyle(
                               fontSize: 11,
                               color: AppColors.ruby,
                               height: 1.3,
@@ -1600,7 +1603,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Tip: Bank SMS Inbox Sync is already 100% active and works offline with zero Google Cloud setup!',
+                          'Bank SMS sync keeps working without this. Gmail adds the small payments that no longer get an SMS.',
                           style: TextStyle(
                             fontSize: 11,
                             color: AppColors.emerald,

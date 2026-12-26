@@ -4,6 +4,8 @@ import '../database/app_database.dart';
 import '../database/tables/accounts_table.dart';
 import '../database/tables/transactions_table.dart';
 import '../database/tables/deleted_transactions_table.dart';
+import '../../core/constants/indian_banking_constants.dart';
+import '../../services/parsing/engine_b_regex_parser.dart';
 import '../models/transaction_model.dart';
 
 class TransactionRepository {
@@ -101,6 +103,25 @@ class TransactionRepository {
         if (rawMatch.isNotEmpty) return true;
       }
 
+      // 1.5 Same message saved in another form before it was deleted
+      final at = DateTime.tryParse(tx.date);
+      if (at != null) {
+        final near = await db.query(
+          DeletedTransactionsTable.tableName,
+          columns: [DeletedTransactionsTable.colRawText],
+          where: '${DeletedTransactionsTable.colAmount} = ? '
+              'AND ${DeletedTransactionsTable.colDate} >= ? AND ${DeletedTransactionsTable.colDate} <= ?',
+          whereArgs: [
+            tx.amount,
+            at.subtract(_sameMessageWindow).toIso8601String(),
+            at.add(_sameMessageWindow).toIso8601String(),
+          ],
+        );
+        if (near.any((r) => isSameMessage((r[DeletedTransactionsTable.colRawText] as String?) ?? '', tx.rawText))) {
+          return true;
+        }
+      }
+
       // 2. Reference Number Match (UPI Ref, RRN, Txn ID, UMRN)
       final ref = tx.referenceNumber?.trim();
       if (ref != null && ref.isNotEmpty) {
@@ -144,6 +165,48 @@ class TransactionRepository {
     }
   }
 
+  /// Phone clock vs network time, or a phone that was switched off, can shift the date of one SMS.
+  static const Duration _sameMessageWindow = Duration(days: 2);
+
+  static final RegExp _upiNumber = RegExp(r'(?<![A-Za-z0-9])(?!91[6-9]\d{9})\d[0-3]\d{10}(?![A-Za-z0-9@])');
+
+  /// True when two raw texts are the same bank message, or two messages about one UPI payment.
+  static bool isSameMessage(String a, String b) {
+    String squash(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '');
+    final x = squash(a);
+    final y = squash(b);
+    if (x.isEmpty || y.isEmpty) return false;
+    if (x == y) return true;
+    final shorter = x.length < y.length ? x : y;
+    final longer = x.length < y.length ? y : x;
+    if (shorter.length >= 30 && longer.contains(shorter)) return true;
+    // Different reference numbers: two payments, whatever else the texts share
+    String? refOf(String s) => IndianBankingConstants.referenceNumberRegex.firstMatch(s)?.group(1);
+    final refA = refOf(a);
+    final refB = refOf(b);
+    if (refA != null && refB != null && refA != refB) return false;
+    // 12-digit UPI numbers (helpline mobile numbers starting 91 are excluded)
+    Set<String> numbers(String s) => _upiNumber.allMatches(s).map((m) => m[0]!).toSet();
+    return numbers(a).intersection(numbers(b)).isNotEmpty;
+  }
+
+  /// One queue for every importer. Live SMS, inbox sync and Gmail can run at the same moment;
+  /// without it two of them can both check first and then both save the same payment.
+  static Future<void> _importQueue = Future.value();
+
+  Future<T> _queued<T>(Future<T> Function() action) {
+    final run = _importQueue.then((_) => action());
+    _importQueue = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
+  /// Saves an imported transaction unless it is already there. Returns null for a duplicate.
+  Future<int?> insertIfNew(TransactionModel tx) => _queued(() async {
+    if (await isDuplicate(tx)) return null;
+    final covered = tx.source.toUpperCase() == 'EMAIL' && await isCoveredByNewerBankBalance(tx);
+    return insertTransaction(tx, adjustBalance: !covered);
+  });
+
   /// Comprehensive deduplication across multiple SMS and push notifications:
   /// 1. Exact raw text match
   /// 2. Reference number match (UPI Ref / RRN / Txn ID)
@@ -163,6 +226,30 @@ class TransactionRepository {
         limit: 1,
       );
       if (rawMatch.isNotEmpty) return true;
+    }
+
+    // 1.5 Same message in another form: extra spaces, the sender/body/body text saved by
+    // builds up to 21, or two bank messages that quote the same 12-digit UPI number.
+    final at = DateTime.tryParse(tx.date);
+    if (at != null && tx.rawText.trim().isNotEmpty) {
+      final near = await db.query(
+        TransactionsTable.tableName,
+        columns: [TransactionsTable.colRawText],
+        where:
+            '''
+          ${TransactionsTable.colAmount} = ? AND ${TransactionsTable.colType} = ?
+          AND ${TransactionsTable.colDate} >= ? AND ${TransactionsTable.colDate} <= ?
+        ''',
+        whereArgs: [
+          tx.amount,
+          tx.type,
+          at.subtract(_sameMessageWindow).toIso8601String(),
+          at.add(_sameMessageWindow).toIso8601String(),
+        ],
+      );
+      if (near.any((r) => isSameMessage((r[TransactionsTable.colRawText] as String?) ?? '', tx.rawText))) {
+        return true;
+      }
     }
 
     // 2. Reference Number Match (UPI Ref, RRN, Txn ID, UMRN)
@@ -234,10 +321,21 @@ class TransactionRepository {
 
     // Rules 4 and 5 are only for the same event reported through two different channels
     // (manual or email entry vs bank SMS). Two SMS with the same amount are two payments.
-    final incomingIsManualOrEmail = const ['MANUAL', 'EMAIL'].contains(tx.source.toUpperCase());
-    final channelClause = incomingIsManualOrEmail
+    // Likewise two bank emails are two payments. Emails imported by old builds carry no
+    // [mail:id] tag, so those can still be the same email and are kept in the comparison.
+    final source = tx.source.toUpperCase();
+    final channelClause = source == 'MANUAL'
         ? ''
+        : source == 'EMAIL'
+        ? "AND (UPPER(${TransactionsTable.colSource}) != 'EMAIL' OR ${TransactionsTable.colRawText} NOT LIKE '%[mail:%')"
         : "AND UPPER(${TransactionsTable.colSource}) IN ('MANUAL', 'EMAIL')";
+
+    // Two different bank reference numbers always mean two different payments.
+    final hasRef = ref != null && ref.isNotEmpty;
+    final refClause = hasRef
+        ? "AND (${TransactionsTable.colReferenceNumber} IS NULL OR TRIM(${TransactionsTable.colReferenceNumber}) = '' "
+              "OR ${TransactionsTable.colReferenceNumber} = ?)"
+        : '';
 
     // 4. Same-Day Merchant & Amount Deduplication:
     // If a transaction with the same amount, type, and merchant already exists on the same calendar day
@@ -255,12 +353,14 @@ class TransactionRepository {
             AND LOWER(${TransactionsTable.colMerchant}) = ?
             AND ${TransactionsTable.colDate} LIKE ?
             $channelClause
+            $refClause
           ''',
           whereArgs: [
             tx.amount,
             tx.type,
             tx.merchant.trim().toLowerCase(),
             '$datePrefix%',
+            if (hasRef) ref,
           ],
           limit: 1,
         );
@@ -284,8 +384,9 @@ class TransactionRepository {
           AND ${TransactionsTable.colDate} >= ? 
           AND ${TransactionsTable.colDate} <= ?
           $channelClause
+          $refClause
         ''',
-        whereArgs: [tx.amount, tx.type, startWindow, endWindow],
+        whereArgs: [tx.amount, tx.type, startWindow, endWindow, if (hasRef) ref],
         limit: 1,
       );
       if (fuzzyMatch.isNotEmpty) return true;
@@ -294,8 +395,36 @@ class TransactionRepository {
     return false;
   }
 
-  /// Inserts transaction and atomically updates the linked account balance
-  Future<int> insertTransaction(TransactionModel transaction) async {
+  /// True when a bank SMS newer than [tx] already told us the account balance.
+  /// That balance includes [tx], so importing it late must not change the balance again.
+  /// [orSame] also counts a balance quoted at the very same time (the message itself).
+  Future<bool> isCoveredByNewerBankBalance(TransactionModel tx, {bool orSame = false}) async {
+    final db = await _dbProvider.database;
+    final rows = await db.query(
+      TransactionsTable.tableName,
+      columns: [TransactionsTable.colRawText],
+      where:
+          '''
+        ${TransactionsTable.colAccountId} = ?
+        AND ${TransactionsTable.colDate} ${orSame ? '>=' : '>'} ?
+        AND UPPER(${TransactionsTable.colSource}) IN ('SMS', 'NOTIFICATION')
+      ''',
+      whereArgs: [tx.accountId, tx.date],
+      orderBy: '${TransactionsTable.colDate} DESC',
+      limit: 50,
+    );
+    return rows.any((r) {
+      final raw = (r[TransactionsTable.colRawText] as String?) ?? '';
+      return (EngineBRegexParser.parse(raw)?.updatedBalance ?? 0) > 0;
+    });
+  }
+
+  /// Inserts transaction and atomically updates the linked account balance.
+  /// Pass [adjustBalance] false when the account balance already includes it.
+  Future<int> insertTransaction(
+    TransactionModel transaction, {
+    bool adjustBalance = true,
+  }) async {
     final db = await _dbProvider.database;
 
     return await db.transaction((txn) async {
@@ -306,7 +435,7 @@ class TransactionRepository {
 
       // Adjust account balance ONLY if this is a settled SUCCESS transaction
       // Failed payments or temporary pending holds DO NOT alter account balance!
-      if (!transaction.isFailed && !transaction.isPendingHold) {
+      if (adjustBalance && !transaction.isFailed && !transaction.isPendingHold) {
         // If EXPENSE -> decrease balance
         // If INCOME or REFUND -> increase balance
         final delta = transaction.isExpense
@@ -600,8 +729,77 @@ class TransactionRepository {
   }
 
   /// Scans database and cleans up duplicate NACH/ACH transactions or identical raw messages
-  Future<int> cleanupDuplicateTransactions() async {
+  Future<int> cleanupDuplicateTransactions() => _queued(_cleanupDuplicates);
+
+  /// Removes second copies of one bank message left by older builds. The first copy stays (with
+  /// the user's category if either copy has one). Copies are not blacklisted: that would also
+  /// block other real payments to the same shop on that day.
+  Future<int> _removeRepeatedMessages() async {
     final db = await _dbProvider.database;
+    final groups = <String, List<TransactionModel>>{};
+    for (final t in await getAllTransactions()) {
+      if (t.id == null || t.source.toUpperCase() == 'MANUAL' || t.rawText.trim().isEmpty) continue;
+      groups.putIfAbsent('${t.type}|${t.amount.toStringAsFixed(2)}', () => []).add(t);
+    }
+
+    var removed = 0;
+    for (final g in groups.values.where((g) => g.length > 1)) {
+      g.sort((a, b) => a.id!.compareTo(b.id!));
+      final kept = <TransactionModel>[];
+      for (final t in g) {
+        final date = DateTime.tryParse(t.date);
+        final i = kept.indexWhere((k) {
+          final kd = DateTime.tryParse(k.date);
+          return date != null &&
+              kd != null &&
+              date.difference(kd).abs() <= _sameMessageWindow &&
+              isSameMessage(k.rawText, t.rawText);
+        });
+        if (i < 0) {
+          kept.add(t);
+          continue;
+        }
+        final first = kept[i];
+        // A balance reported by the bank in or after this message is already right
+        final covered = await isCoveredByNewerBankBalance(t, orSame: true);
+        final useOtherCategory = first.category == 'Other' && t.category != 'Other';
+        final cleaned = first.copyWith(
+          rawText: t.rawText.length < first.rawText.length ? t.rawText : first.rawText,
+          category: useOtherCategory ? t.category : first.category,
+        );
+        await db.transaction((txn) async {
+          await txn.update(
+            TransactionsTable.tableName,
+            {
+              TransactionsTable.colRawText: cleaned.rawText,
+              TransactionsTable.colCategory: cleaned.category,
+            },
+            where: '${TransactionsTable.colId} = ?',
+            whereArgs: [first.id],
+          );
+          await txn.delete(
+            TransactionsTable.tableName,
+            where: '${TransactionsTable.colId} = ?',
+            whereArgs: [t.id],
+          );
+          if (!covered && !t.isFailed && !t.isPendingHold) {
+            await txn.rawUpdate(
+              'UPDATE ${AccountsTable.tableName} SET ${AccountsTable.colBalance} = ${AccountsTable.colBalance} + ? '
+              'WHERE ${AccountsTable.colId} = ?',
+              [t.isExpense ? t.amount : -t.amount, t.accountId],
+            );
+          }
+        });
+        kept[i] = cleaned;
+        removed++;
+      }
+    }
+    return removed;
+  }
+
+  Future<int> _cleanupDuplicates() async {
+    final db = await _dbProvider.database;
+    final repeated = await _removeRepeatedMessages();
     final all = await getAllTransactions();
     final toDeleteIds = <int>{};
 
@@ -683,7 +881,7 @@ class TransactionRepository {
       await markSelfTransfers();
     } catch (_) {}
 
-    return toDeleteIds.length;
+    return repeated + toDeleteIds.length;
   }
 
   /// Finds money moved between the user's OWN accounts (same amount leaves one account and

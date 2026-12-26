@@ -229,6 +229,21 @@ class SecureStorageService {
     await _storage.write(key: AppConstants.secureKeyLastUpdateCheck, value: timestamp.toString());
   }
 
+  // Gmail auto-sync: on only after the user connects Gmail
+  Future<bool> getGmailAutoSync() async =>
+      await _storage.read(key: 'gmail_auto_sync') == 'true';
+
+  Future<void> setGmailAutoSync(bool enabled) async {
+    await _storage.write(key: 'gmail_auto_sync', value: enabled.toString());
+  }
+
+  Future<DateTime?> getGmailLastSync() async =>
+      DateTime.tryParse(await _storage.read(key: 'gmail_last_sync') ?? '');
+
+  Future<void> setGmailLastSync(DateTime? at) async {
+    await _storage.write(key: 'gmail_last_sync', value: at?.toIso8601String());
+  }
+
   Future<void> clearAll() async {
     await _storage.deleteAll();
   }
